@@ -43,7 +43,7 @@ from .report import Report, append_log_entry
 # Lib-written fields checked against the schema before a file is written.
 # The owning team written on a new entity when the collector gives no owner,
 # and its source, are `defaults.owner` and `defaults.owner_source` of
-# atlas.json (ADR 0003, amendment of 2026-11-19; ADR 0015).
+# atlas.json (ADR 0003, amendment of 2026-11-19; ADR 0001, decision 7).
 
 _LIB_FIELDS = ("type", "status", "aliases", "unconfirmed", "verified", "sources",
                "stale_after", "generated")

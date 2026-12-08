@@ -2,7 +2,7 @@
 """Validate the atlas bundle against the schemas (ADR 0007 §9, ADR 0009 §5).
 
 Usage:
-    python3 ci/validate.py [--atlas atlas] [--schemas schemas] [--strict]
+    atlas validate [--atlas atlas] [--schemas schemas] [--strict]
                            [--format text|json] [--max-per-rule N]
                            [--examples] [--now TIMESTAMP]
 
@@ -63,9 +63,9 @@ What is checked
    folder exists, since `ci/build_index.py` writes those there. A deeper
    `index.md` and `log.md` need the file.
 8. Local filesystem paths and secrets are NOT checked here: `ci/scan_secrets.py`
-   (`make scan`) already scans `atlas/` for them (rule `local-path`, ADR 0010).
+   (`atlas scan`) already scans `atlas/` for them (rule `local-path`, ADR 0010).
 9. Index freshness (ADR 0009 §1) is NOT checked here: it is
-   `python3 ci/build_index.py --check` (`make index-check`), its own CI job.
+   `atlas index --check` (`atlas index --check`), its own CI job.
 
 Orphans (ADR 0009 §5)
 ---------------------
@@ -128,7 +128,7 @@ README.md is validated with these relaxations, and only these:
   * relation targets, body links and the account named by an `aws:` source
     are not looked up (the examples link to entities that are assumed to
     exist); they must still be well-formed IDs of an allowed type.
-`make test` runs it (ci/tests/test_validate.py) so the examples stay valid.
+The engine's tests run it (tests/ci/test_validate.py) so the examples stay valid.
 
 Python standard library only (ADR 0009).
 """
@@ -172,7 +172,7 @@ EXTENSIONS = {
 # are set; a tuple of field groups: no two share all the fields of any one
 # group (each group a subset of `fields`). A schema declaring the rule on
 # another type is an error until its semantics are added here.
-NATURAL_KEY_MODE = {"repo": (("resource",), ("forge", "forge_id")),   # ADR 0014 §2
+NATURAL_KEY_MODE = {"repo": (("resource",), ("forge", "forge_id")),   # ADR 0011 §2
                     "cloud-account": "each", "deployment": "together"}
 
 # Keys of an x-rules entry, and the extra keys some rules take.
@@ -249,7 +249,7 @@ class Schemas:
                 self.types[path.name[: -len(SUFFIX)]] = self._read(path)
         if not self.types:
             raise LoadError(f"{base}: no <type>{SUFFIX} file")
-        # The atlas's own enum values (schemas/overlay.json, ADR 0015 step 3).
+        # The atlas's own enum values (schemas/overlay.json, ADR 0001, decision 8).
         try:
             merged = schema_overlay.apply({"common": self.common, **self.types},
                                           schema_overlay.load(schemas_dir))
@@ -802,7 +802,7 @@ class Validator:
         if _SCHEME.match(target):
             prefix = self.config.citation_prefix + ":"
             if target.lower().startswith(prefix) or target.lower().startswith("atlas:"):
-                # `atlas:` is the citation of contract 1, ambiguous since ADR 0014 §3.
+                # `atlas:` is the citation of contract 1, ambiguous since ADR 0011 §3.
                 err("link-atlas-citation", f"{prefix}<id> is how consumer repos cite entities; "
                                            "inside the atlas link /type/slug.md")
             return

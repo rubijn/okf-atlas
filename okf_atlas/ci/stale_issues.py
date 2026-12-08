@@ -2,13 +2,13 @@
 """Keep one GitLab issue per entity type listing its stale entities (ADR 0008).
 
 Usage:
-    python3 ci/stale_issues.py [--dry-run] [--now TIMESTAMP] [--atlas DIR]
+    atlas stale [--dry-run] [--now TIMESTAMP] [--atlas DIR]
                                [--schemas DIR] [--collect DIR] [--label NAME]
                                [--max-items N] [--summary FILE]
                                [--api-url URL] [--project-id ID]
 
 Run weekly by the scheduled pipeline (`.gitlab-ci.yml`, job `stale-issues`)
-and by hand with `make stale` (dry run). It reads the frontmatter of the
+and by hand with `atlas stale --dry-run` (dry run). It reads the frontmatter of the
 entities under `atlas/` only (`stale_after`, `lifecycle`, and the type folder)
 and needs no infrastructure access: its only network calls go to the issues
 API of this GitLab project.
@@ -45,7 +45,7 @@ lines of even 300 characters stay far below it.
 
 GitLab access: `$CI_API_V4_URL` and `$CI_PROJECT_ID` (or `--api-url`,
 `--project-id`), token in `$ATLAS_STALE_TOKEN` (a project access token, role
-Reporter, scope `api`; ci/PIPELINE.md). The token is sent in the
+Reporter, scope `api`; docs/ci-fragment.md). The token is sent in the
 `PRIVATE-TOKEN` header only, over HTTPS only, with redirects refused; it is
 never printed, logged, put in a URL or in an error message.
 
@@ -160,7 +160,7 @@ def scan_atlas(atlas: Path, types, now: datetime) -> tuple:
             data = frontmatter.read_file(ef.path).data
         except (frontmatter.FrontmatterError, OSError):
             rep.errors.append(ef.id)
-            problems.append(f"{ef.id}: frontmatter does not parse (run make validate)")
+            problems.append(f"{ef.id}: frontmatter does not parse (run atlas validate)")
             continue
         lifecycle = data.get("lifecycle")
         value = data.get("stale_after")

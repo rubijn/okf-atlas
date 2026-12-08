@@ -13,12 +13,12 @@ Run from the repository root.
 
 ```bash
 atlas collect gitlab --dry-run --group example-group   # one group, nothing written
-make collect-gitlab                               # same as the line after; refuses to run on main
-python3 -m collect.gitlab --dry-run               # every group; computes and reports, writes nothing
-python3 -m collect.gitlab                         # every group; writes atlas/ and appends to atlas/log.md
-python3 -m okf_atlas.collect.gitlab --group example-group        # one group and its subgroups
-python3 -m collect.gitlab --atlas <bundle>        # another bundle (a scratch copy under tmp/)
-python3 -m collect.gitlab --run-at 2026-11-13T10:00:00+00:00   # fixed run instant
+atlas collect gitlab --dry-run                               # same as the line after; refuses to run on main
+atlas collect gitlab --dry-run               # every group; computes and reports, writes nothing
+atlas collect gitlab                         # every group; writes atlas/ and appends to atlas/log.md
+atlas collect gitlab --group example-group        # one group and its subgroups
+atlas collect gitlab --atlas <bundle>        # another bundle (a scratch copy under tmp/)
+atlas collect gitlab --run-at 2026-11-13T10:00:00+00:00   # fixed run instant
 ```
 
 Exit code: 0 when the report has no error, 1 when it has collisions, duplicate keys or skipped projects (read the report), 2 when a data file is invalid or GitLab could not be read (nothing written).
@@ -39,7 +39,7 @@ All `GET`, through `glab api --method GET`; the endpoint is checked against an a
 
 ## What it writes
 
-- Collected at every run: `resource` (`web_url`), `forge` (always `gitlab`, the key of `forges` in `atlas.json` this collector reads, ADR 0014), `forge_id` (`id`), `default_branch`, `last_activity` (`last_activity_at`), `archived`. Source: `gl:<path_with_namespace>`.
+- Collected at every run: `resource` (`web_url`), `forge` (always `gitlab`, the key of `forges` in `atlas.json` this collector reads, ADR 0011), `forge_id` (`id`), `default_branch`, `last_activity` (`last_activity_at`), `archived`. Source: `gl:<path_with_namespace>`.
 - Seeded at creation only: `title` (`name`), `description`. `owner` starts as `unknown`. `kind` is deduced from the group through `kind-by-group.json` when a group matches, `unknown` otherwise. `lifecycle` starts as `legacy` for an archived project and `unknown` otherwise. Each of these is listed in `unconfirmed`, with one `# Open questions` bullet that says why.
 - A project with no GitLab description gets the placeholder "GitLab repository <title>, with no description written yet.", listed in `unconfirmed`; its bullet says GitLab has no description and one must be written by hand. A description longer than 300 characters is cut and listed.
 - `status` follows the rule of ADR 0003 (amendment of 2026-11-13): an entity with anything in `unconfirmed` is `draft`, even though the collector verified it. Every new entity is therefore `draft` (its `owner` is always `unknown`) until a person fills the open fields.

@@ -2,7 +2,7 @@
 """Build the private and public atlas exports (ADR 0005, ADR 0006).
 
 Usage:
-    python3 ci/build_exports.py --version YYYY.MM.DD.N [--built-at TIMESTAMP]
+    atlas exports --version YYYY.MM.DD.N [--built-at TIMESTAMP]
         [--atlas atlas] [--schemas schemas] [--index index] [--out exports]
 
 Writes:
@@ -56,7 +56,7 @@ from okf_atlas.ci.lib import config as atlas_config  # noqa: E402
 from okf_atlas.ci.lib import root as atlas_root  # noqa: E402
 from okf_atlas.ci.lib import schemas as schema_lib  # noqa: E402
 
-# Export format 2.0 (ADR 0014 §4): a format id that names no atlas, and the
+# Export format 2.0 (ADR 0011 §4): a format id that names no atlas, and the
 # `atlas` key (the `name` of atlas.json) in every manifest and descriptor.
 FORMAT = "okf-atlas-export"
 FORMAT_VERSION = "2.0"
@@ -324,7 +324,7 @@ def _allowed(logical: Optional[str], rule: str, allowlist) -> bool:
 def secret_findings(export: Export, allowlist) -> list:
     """scan_secrets rules on every member. JSON members are walked string by
     string (a body keeps its lines); records are checked against the
-    allowlist under their source path (atlas/<id>.md), like `make scan`."""
+    allowlist under their source path (atlas/<id>.md), like `atlas scan`."""
     out = []
     for name in sorted(export.members):
         if scan_secrets.is_forbidden_name(name.rsplit("/", 1)[-1]):

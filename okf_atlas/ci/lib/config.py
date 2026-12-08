@@ -1,4 +1,4 @@
-"""Read and check `atlas.json`, the configuration of an atlas (ADR 0015, decision 5).
+"""Read and check `atlas.json`, the configuration of an atlas (ADR 0001, decision 7).
 
 `atlas.json` sits at the atlas root and marks it (`ci/lib/root.py`). It holds
 the values that differ from one atlas to another, which the tooling used to
@@ -23,7 +23,7 @@ _NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _HOST = re.compile(r"^[a-z0-9.-]+$")
 _REGION = re.compile(r"^[a-z]{2}(?:-[a-z]+)+-\d$")
 _FORGE_TYPES = ("gitlab",)
-_PERSONAL_NAMESPACES = ("skip",)  # "collect" comes with home-atlas (ADR 0015)
+_PERSONAL_NAMESPACES = ("skip",)  # "collect" (an atlas of personal projects) is not built yet
 
 _KEYS = {"atlas_config", "name", "citation_prefix", "forges", "defaults", "collectors",
          "migration_sources", "stale", "review"}

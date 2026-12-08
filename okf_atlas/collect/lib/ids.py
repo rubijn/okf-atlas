@@ -103,7 +103,7 @@ def aws_source(account_name: str, region: str = None, api_call: str = None) -> s
     """`aws:<account-name>/<region>:<api-call>`. Account name in lowercase,
     never a 12-digit ID nor a profile name (ADR 0004 §3). Collectors always
     give the call. No region: `defaults.aws_region` of atlas.json (ADR 0004
-    amendment of 2026-11-13, item 3; ADR 0015)."""
+    amendment of 2026-11-13, item 3; ADR 0001, decision 7)."""
     name = account_name.lower()
     name = re.sub(r"[^a-z0-9_-]+", "-", name).strip("-")
     if not _ACCOUNT_SOURCE.match(name) or re.search(r"\d{12}", name):

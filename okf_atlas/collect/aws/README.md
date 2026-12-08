@@ -29,13 +29,13 @@ The profile needs `organizations:ListAccounts`, `sso:ListInstances`, `sso:ListPe
 ## Run
 
 ```bash
-make collect-aws-dry PROFILE=<profile>     # computes and reports, writes nothing
+atlas collect aws --profile <profile> --dry-run     # computes and reports, writes nothing
 git switch --no-track -c collect/aws-YYYY-MM-DD
-make collect-aws PROFILE=<profile>         # writes atlas/cloud-account/ and atlas/log.md
-make index && make validate && make scan && make test
+atlas collect aws --profile <profile>         # writes atlas/cloud-account/ and atlas/log.md
+atlas index && atlas validate && atlas scan
 ```
 
-Options of `python3 -m collect.aws`: `--sso-region` when Identity Center is not in the region of the profile (the region read is written in `sources`), `--no-permission-sets` to read Organizations only, `--run-at`, `--atlas`. The profile name is never written anywhere.
+Options of `atlas collect aws`: `--sso-region` when Identity Center is not in the region of the profile (the region read is written in `sources`), `--no-permission-sets` to read Organizations only, `--run-at`, `--atlas`. The profile name is never written anywhere.
 
 ## What it writes
 
@@ -73,13 +73,13 @@ The action ARNs hold an account number: `api.py` keeps only the SNS topic names 
 A place is `<profile>:<region>`: the profile that opens the account, and the region to read. Give one per account and region that holds alarms. The profile name is yours: it is never written in an entity, the log or the report, and there is no committed or local file of places (pass them on the command line).
 
 ```bash
-make collect-aws-alarms-dry PLACES="<profile-a>:eu-west-3 <profile-b>:eu-central-1"   # writes nothing
+atlas collect aws --what alarms --place <profile-a>:eu-west-3 --place <profile-b>:eu-central-1 --dry-run   # writes nothing
 git switch --no-track -c collect/aws-alarms-YYYY-MM-DD
-make collect-aws-alarms PLACES="<profile-a>:eu-west-3 <profile-b>:eu-central-1"       # writes atlas/alert/ and atlas/log.md
-make index && make validate && make scan && make test
+atlas collect aws --what alarms --place <profile-a>:eu-west-3 --place <profile-b>:eu-central-1       # writes atlas/alert/ and atlas/log.md
+atlas index && atlas validate && atlas scan
 ```
 
-The module form is `python3 -m collect.aws --what alarms --place <profile>:<region> [--place …] [--dry-run]`, with `--run-at` and `--atlas` as for the accounts. The account of each place must have its `cloud-account` entity: run the account collection first.
+The module form is `atlas collect aws --what alarms --place <profile>:<region> [--place …] [--dry-run]`, with `--run-at` and `--atlas` as for the accounts. The account of each place must have its `cloud-account` entity: run the account collection first.
 
 A run may cover a subset of the places. A source of a place that was not read is kept, and an entity whose `aws:` sources all name places not read is not reported as not seen.
 
@@ -129,13 +129,13 @@ A runtime that cannot be read (a call refused) is reported; the other runtimes o
 The places are given as for the alarms, one per account and region that holds deployments:
 
 ```bash
-make collect-aws-deployments-dry PLACES="<profile-a>:eu-west-3 <profile-b>:eu-central-1"   # writes nothing
+atlas collect aws --what deployments --place <profile-a>:eu-west-3 --place <profile-b>:eu-central-1 --dry-run   # writes nothing
 git switch --no-track -c collect/aws-deployments-YYYY-MM-DD
-make collect-aws-deployments PLACES="<profile-a>:eu-west-3 <profile-b>:eu-central-1"       # writes atlas/deployment/ and atlas/log.md
-make index && make validate && make scan && make test
+atlas collect aws --what deployments --place <profile-a>:eu-west-3 --place <profile-b>:eu-central-1       # writes atlas/deployment/ and atlas/log.md
+atlas index && atlas validate && atlas scan
 ```
 
-The module form is `python3 -m collect.aws --what deployments --place <profile>:<region> [--place …] [--dry-run]`.
+The module form is `atlas collect aws --what deployments --place <profile>:<region> [--place …] [--dry-run]`.
 
 ### First run: the proposals
 

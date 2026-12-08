@@ -315,7 +315,7 @@ class BuildIndexTest(unittest.TestCase):
         p.write_text(p.read_text(encoding="utf-8") + "* hand edit\n", encoding="utf-8")
         rc, out, err = self.ws.run("--check")
         self.assertEqual(rc, 1)
-        self.assertIn("make index", err)
+        self.assertIn("atlas index", err)
         lines = [x.strip() for x in err.splitlines()[1:]]
         root = self.ws.root.as_posix()
         self.assertEqual(lines, sorted([f"{root}/atlas/hosting-site/sub/index.md: extra",

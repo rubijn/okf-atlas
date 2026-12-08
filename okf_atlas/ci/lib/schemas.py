@@ -137,7 +137,7 @@ def resolve_path(data: Any, expr: str) -> Any:
 def schemas_digest(schemas_dir) -> str:
     """sha256 over `<file name>\\n<sha256 of the file>\\n` for every *.schema.json
     and for `overlay.json` when there is one, by name: the contract the atlas
-    applies (ADR 0015 step 3)."""
+    applies (ADR 0001, decision 8)."""
     h = hashlib.sha256()
     files = list(schema_home.base_dir(schemas_dir).glob("*" + SUFFIX))
     files += [p for p in (Path(schemas_dir) / "overlay.json",) if p.is_file()]

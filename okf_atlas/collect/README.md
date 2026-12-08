@@ -45,7 +45,7 @@ A collector looks for the existing entity before it creates one. A matched entit
 
 | Type | Natural key |
 |---|---|
-| `repo` | `forge` + `forge_id` (ADR 0014) |
+| `repo` | `forge` + `forge_id` (ADR 0011) |
 | `cloud-account` | `account_id` |
 | `deployment` | account + region + cluster + namespace + release |
 
@@ -72,7 +72,7 @@ A collector never writes:
 
 It writes the **names** of secrets only (`secret_refs`). Owners and actors are teams, vendors or roles.
 
-Redaction is done by the shared library at write time. `make scan` is the second net: it scans the whole source for what is forbidden. Neither replaces review.
+Redaction is done by the shared library at write time. `atlas scan` is the second net: it scans the whole source for what is forbidden. Neither replaces review.
 
 ## Run procedure
 
@@ -81,7 +81,7 @@ The same steps for every collector. A step marked "not built yet" depends on a s
 1. **Branch from `main`.** Update `main` first, then create a branch for this run. Name it after the collector and the date. One branch per run.
 2. **Log in** to the source with your own access: GitLab (`glab` on the host), AWS SSO (plus the organisation root profile if the account list is needed), OVH and SoYouStart (the token variables of [`ovh/README.md`](ovh/README.md)).
 3. **Dry run.** The shared library provides a dry-run mode that writes nothing and reports what would change. Read it before the real run. Collectors will run as Python modules from the repo root; the command is not built yet.
-4. **Run the collector** over its scope. For AWS the run is resumable per account and per region (ADR 0007): if it stops, resume it instead of restarting. Built for accounts: `make collect-aws PROFILE=<profile>` (one run, a few seconds; nothing to resume). Built for alarms: `make collect-aws-alarms PLACES="<profile>:<region> …"`; a run may cover a subset of the accounts and regions, so resume it with the places that are left. Built for OVH and SoYouStart: `make collect-ovh` (`PROVIDER=ovh` or `PROVIDER=soyoustart` for one of the two).
+4. **Run the collector** over its scope. For AWS the run is resumable per account and per region (ADR 0007): if it stops, resume it instead of restarting. Built for accounts: `atlas collect aws --profile <profile>` (one run, a few seconds; nothing to resume). Built for alarms: `atlas collect aws --what alarms --place <profile>:<region> …"`; a run may cover a subset of the accounts and regions, so resume it with the places that are left. Built for OVH and SoYouStart: `atlas collect ovh --dry-run` (`PROVIDER=ovh` or `PROVIDER=soyoustart` for one of the two).
 5. **Read the run report.** It must give:
    - counts per type: created, updated, reported as not found;
    - the **not-seen list**: entities in scope that the source no longer returned;
@@ -89,12 +89,11 @@ The same steps for every collector. A step marked "not built yet" depends on a s
 
    Resolve collisions by hand. Decide, for each entry of the not-seen list, whether to set `lifecycle: decommissioned`.
 6. **Check `atlas/log.md`.** The run appends one entry, newest first, in the format of [`schemas/log-format.md`](../schemas/log-format.md): `actor`, `collector`, `scope`, `created`, `updated`, `decommissioned`, optional `by_type` and `note`. `decommissioned` counts only what you set in this merge request. Put anomalies and the not-seen list in `note`. A run that changes nothing is still logged.
-7. **Rebuild the index** (ADR 0009): `make index` (`ci/build_index.py`). It regenerates `atlas/index.md`, the per-type `index.md` files and `index/`, and removes the `index.md` of a type folder left without entities. Commit its output with the entities; never edit these files by hand ([`index/README.md`](../index/README.md)). For a trial into a scratch bundle, pass `--atlas` and `--index` (for example `--atlas tmp/<run>/atlas --index tmp/<run>/index`) so the repository's `index/` is not touched.
+7. **Rebuild the index** (ADR 0009): `atlas index` (`ci/build_index.py`). It regenerates `atlas/index.md`, the per-type `index.md` files and `index/`, and removes the `index.md` of a type folder left without entities. Commit its output with the entities; never edit these files by hand ([`index/README.md`](../index/README.md)). For a trial into a scratch bundle, pass `--atlas` and `--index` (for example `--atlas tmp/<run>/atlas --index tmp/<run>/index`) so the repository's `index/` is not touched.
 8. **Run the checks** from the repo root:
-   - `make validate`: validates the entities against the schemas;
-   - `make scan`: secrets, Vault links, local paths, personal e-mails;
-   - `make test`: tests of `ci/` and `collect/`;
-   - `make index-check`: the committed index equals a fresh build (CI job `check-index`).
+   - `atlas validate`: validates the entities against the schemas;
+   - `atlas scan`: secrets, Vault links, local paths, personal e-mails;
+   - `atlas index --check`: the committed index equals a fresh build (CI job `check-index`).
 
    All four must pass. Fix the cause, not the check.
 9. **Commit** on the branch. Use a conventional commit message.
@@ -114,11 +113,11 @@ Merge requests after a full run are large. The log entry and the per-type counts
 - [ ] Nothing that looks like a host name or an IP address in a field marked `publishable`. The public export fails on any IP or 12-digit number (ADR 0005); catch it here first.
 - [ ] No profile name or token in `sources`. AWS sources use the account name.
 - [ ] `verified` is newest first with at most three entries, and `stale_after` matches the type's threshold.
-- [ ] `make validate`, `make scan` and `make test` pass.
+- [ ] `atlas validate`, `atlas scan` and `atlas index --check` pass.
 
 ## Handling a stale-entity issue (ADR 0008)
 
-A weekly scheduled pipeline runs `ci/stale_issues.py` (job `stale-issues`). It reads the frontmatter of `atlas/` only and keeps at most one open issue per entity type, titled `Stale entities: <type>`, with the label `atlas-stale`. An entity is stale when `now >= stale_after`; `lifecycle: decommissioned` is exempt. Thresholds per type are in [`schemas/stale-thresholds.json`](../schemas/stale-thresholds.json), from 90 days (`deployment`, `alert`) to 365 days (`tool`, `product`). Set-up and rules: [`ci/PIPELINE.md`](../ci/PIPELINE.md#stale-job-adr-0008). To see the list locally without touching any issue: `make stale`.
+A weekly scheduled pipeline runs `atlas stale` (job `stale`, [CI fragment](../../docs/ci-fragment.md)). It reads the frontmatter of `atlas/` only and keeps at most one open issue per entity type, titled `Stale entities: <type>`, with the label `atlas-stale`. An entity is stale when `now >= stale_after`; `lifecycle: decommissioned` is exempt. Thresholds per type are in [`schemas/stale-thresholds.json`](../schemas/stale-thresholds.json), from 90 days (`deployment`, `alert`) to 365 days (`tool`, `product`). Set-up: the [CI fragment](../../docs/ci-fragment.md). To see the list locally without touching any issue: `atlas stale --dry-run`.
 
 **What the issue contains.** A short header, the number of stale entities of that type, then one checkbox per entity, oldest `stale_after` first: the entity ID, its `stale_after`, and the collector that refreshes the type (`gitlab` for `repo`, `aws` for `cloud-account`, `deployment` and `alert`, `ovh` for `hosting-site`), or `hand-written` when no collector writes the type (`product`, `service`, `tool`). At most the oldest 500 entities are listed; the issue then says how many are not shown, and they appear as the listed ones are refreshed.
 
@@ -126,13 +125,13 @@ A weekly scheduled pipeline runs `ci/stale_issues.py` (job `stale-issues`). It r
 
 - **Type fed by a collector**: run that collector with the [run procedure](#run-procedure) above and open its merge request. A collection re-verifies every entity in its scope, which moves `stale_after` forward. One run usually clears the whole issue. The AWS collector for deployments is not written yet, and the OVH collector has not run yet (see [Status](#status)): until they have, handle their types as hand-written. A listed entity the collector did not refresh is outside its scope (for example a `deployment` that is not a Helm release on EKS): handle it as hand-written, and if the collector reported it as not seen, decide whether to set `lifecycle: decommissioned`.
 - **Hand-written entity** (or one the collector does not cover): review its facts against a source, fix what changed, add an entry to `verified` (newest first, keep the last three; `human:<role>`, never a person's name) and set `stale_after` to that entry's `at` plus the type's threshold. Add the `sources` you checked. If the thing no longer exists, set `lifecycle: decommissioned` instead. Open a merge request; another admin reviews it.
-- Run `make validate`, `make scan` and `make test` before the merge request, as for a collection.
+- Run `atlas validate`, `atlas scan` and `atlas index --check` before the merge request, as for a collection.
 
 **You do not edit the issue.** Ticking a box is optional and only for your own tracking: the job rewrites the description on each run, which unticks the boxes and drops any edit. Write notes as comments. Once the merge request is merged, the next weekly run removes the refreshed entities; when none is left it comments and closes the issue. If entities of that type go stale again later, it opens a new issue rather than reopening the old one.
 
 **Two open issues with the same title** (one created by hand, for example): the job works on the oldest and lists the others in its log; close the extra ones by hand.
 
-Stale entities are still exported (ADR 0008), and the job does not fail on them. It turns red only when an entity cannot be read (fix it: `make validate`) or when the GitLab API refuses a call (token expired or role too low: see [`ci/PIPELINE.md`](../ci/PIPELINE.md#stale-job-adr-0008)).
+Stale entities are still exported (ADR 0008), and the job does not fail on them. It turns red only when an entity cannot be read (fix it: `atlas validate`) or when the GitLab API refuses a call (token expired or role too low: see the [CI fragment](../../docs/ci-fragment.md)).
 
 ## Status
 
@@ -141,14 +140,14 @@ Stale entities are still exported (ADR 0008), and the job does not fail on them.
 | This README | Written (ADR 0007, task 1) |
 | `lib/` (shared library: frontmatter write preserving hand-written fields, natural-key matching, redaction, provenance, run report and log entry, dry run) | Written; API in [`lib/README.md`](lib/README.md); tests in `tests/` |
 | `gitlab/fields.json`, `aws/fields.json`, `ovh/fields.json` (declared fields per type) | Written |
-| `gitlab/` collector (`python3 -m collect.gitlab`, `repo` entities) | Written; first real run on 2026-11-14; commands in [`gitlab/README.md`](gitlab/README.md) |
+| `gitlab/` collector (`atlas collect gitlab`, `repo` entities) | Written; first real run on 2026-11-14; commands in [`gitlab/README.md`](gitlab/README.md) |
 | `aws/` collector script | Accounts (`cloud-account`), first run on 2026-11-14; alarms (refresh of the existing `alert` entities), written on 2026-11-15, not run yet; deployments not built |
-| `ovh/` collector script (`python3 -m collect.ovh`, `hosting-site` entities of the OVH and SoYouStart dedicated servers) | Written on 2026-11-15, tested with fakes; not run yet: no token exists, and `ovh/neutral-names.json` has no entry. Commands in [`ovh/README.md`](ovh/README.md) |
+| `ovh/` collector script (`atlas collect ovh`, `hosting-site` entities of the OVH and SoYouStart dedicated servers) | Written on 2026-11-15, tested with fakes; not run yet: no token exists, and `ovh/neutral-names.json` has no entry. Commands in [`ovh/README.md`](ovh/README.md) |
 | Read-only AWS permission sets | Built: `AtlasCollectOrg` and `AtlasCollectRead`, applied through `aws-ic-manager`, checked by dry runs on 2026-11-18 ([`aws/permission-sets-runbook.md`](aws/permission-sets-runbook.md)) |
 | OVH and SoYouStart access method | Defined in [`ovh/README.md`](ovh/README.md) (read-only API token in environment variables); no token created yet, steps to be verified |
-| Index rebuild (`make index`, `ci/build_index.py`) and its CI check (`check-index`, `make index-check`) | Written (ADR 0009); tried on a 1202-entity scratch bundle |
-| `ci/validate.py`, `.gitlab-ci.yml`, `make validate` | Written; the pipeline runs on merge requests and on `main` |
-| Stale job (`ci/stale_issues.py`, job `stale-issues`, `make stale`) and its issue label (ADR 0008) | Written; label, token and weekly schedule exist; first scheduled run on 2026-11-13 (nothing stale, no issue) |
-| Weekly schedule, `ATLAS_STALE_TOKEN` project access token, `atlas-stale` label in GitLab | Not created; an admin sets them up ([`ci/PIPELINE.md`](../ci/PIPELINE.md#stale-job-adr-0008)). Until then the job is a dry run |
+| Index rebuild (`atlas index`, `ci/build_index.py`) and its CI check (`check-index`, `atlas index --check`) | Written (ADR 0009); tried on a 1202-entity scratch bundle |
+| `ci/validate.py`, `.gitlab-ci.yml`, `atlas validate` | Written; the pipeline runs on merge requests and on `main` |
+| Stale job (`ci/stale_issues.py`, job `stale-issues`, `atlas stale --dry-run`) and its issue label (ADR 0008) | Written; label, token and weekly schedule exist; first scheduled run on 2026-11-13 (nothing stale, no issue) |
+| Weekly schedule, `ATLAS_STALE_TOKEN` project access token, `atlas-stale` label in GitLab | Not created; an admin sets them up ([CI fragment](../../docs/ci-fragment.md)). Until then the job is a dry run |
 
 Editing: hand-written scripts, committed, read-only against the infrastructure. They run on an admin's workstation, never in CI. The atlas files they write are the output, not this folder.

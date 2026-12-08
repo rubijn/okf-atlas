@@ -1,7 +1,7 @@
-"""Find the root of the atlas a command works on (ADR 0015, decision 9 step 1).
+"""Find the root of the atlas a command works on (ADR 0001, decision 6).
 
 The root is the folder that holds `atlas.json`, the atlas configuration
-(ADR 0015, step 2). It is given with `--root`, or found from the working
+(ADR 0001, decision 7). It is given with `--root`, or found from the working
 directory and its parents. The tooling does not assume that it sits inside
 the atlas it works on.
 """

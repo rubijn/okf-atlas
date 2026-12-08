@@ -1,8 +1,8 @@
 """The GitLab collector run and its command line (ADR 0007).
 
-    python3 -m collect.gitlab --dry-run              # every group, writes nothing
-    python3 -m collect.gitlab                        # every group, writes atlas/
-    python3 -m okf_atlas.collect.gitlab --group example-group       # one group and its subgroups
+    atlas collect gitlab --dry-run              # every group, writes nothing
+    atlas collect gitlab                        # every group, writes atlas/
+    atlas collect gitlab --group example-group       # one group and its subgroups
 
 Fetching (`api.fetch`) is separate from the run (`collect_projects`), which
 takes the fetched data and is tested without network.
@@ -194,7 +194,7 @@ def _run_at(text):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        prog="python3 -m collect.gitlab",
+        prog="atlas collect gitlab",
         description="Collect repo entities from the GitLab API, GET only (ADR 0007). "
                     "Needs glab logged in to the host.")
     ap.add_argument("--dry-run", action="store_true",
@@ -226,7 +226,7 @@ def main(argv=None) -> int:
     if forge is None:
         print(f"error: atlas.json declares no forge `{mapping.FORGE}`", file=sys.stderr)
         return 2
-    # Personal namespaces: `skip` is the only value today (ADR 0005, ADR 0015).
+    # Personal namespaces: `skip` is the only value today (ADR 0005, ADR 0001, decision 7).
     host = args.host or forge.host
     try:
         config = config_mod.load()

@@ -43,7 +43,7 @@ _PENDING_DELETION = re.compile(r"-deletion_scheduled-\d+$")
 # Skip reasons. Only `redaction` and `invalid` are errors of the run.
 EXCLUDED = "excluded"
 # The key of the forges table of atlas.json this collector reads; written as
-# `forge` on every repo entity, the forge_id being the GitLab project ID (ADR 0014 §2).
+# `forge` on every repo entity, the forge_id being the GitLab project ID (ADR 0011 §2).
 FORGE = "gitlab"
 PERSONAL = "personal-namespace"
 PENDING_DELETION = "pending-deletion"

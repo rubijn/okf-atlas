@@ -53,7 +53,7 @@ For a collector run `actor` is the script. The admin who runs it and opens the m
 | | Collection | Migration |
 |---|---|---|
 | Kind | `Collection` | `Migration` |
-| Origin | Live source, read-only (ADR 0007) | Existing content in another repo or vault (ADR 0011 to 0013) |
+| Origin | Live source, read-only (ADR 0007) | Existing content in another repo or vault  |
 | Identifies the origin with | `collector` | `source` |
 | Typical actor | `process:collect-<collector>` | `process:migrate-<source>`, `human:<role>` or an agent |
 | Repeated | Yes, normal path | Once per source (a source may span several runs) |

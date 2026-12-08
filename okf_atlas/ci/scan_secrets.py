@@ -8,8 +8,8 @@ allowed in the private source and are policed on the public export only, by
 `ci/value_guard.py`.
 
 Usage:
-    python3 ci/scan_secrets.py [PATH ...]
-    python3 ci/scan_secrets.py --list-rules
+    atlas scan [PATH ...]
+    atlas scan --list-rules
 
 Without PATH, scans the committed source that matters: atlas/, schemas/,
 index/, collect/, ci/, .ai/ and the root *.md files. Export directories
@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator, NamedTuple, Optional
 from okf_atlas.ci.lib import root as atlas_root  # noqa: E402
 
-# The atlas root, found by main() (ADR 0015, step 1). Paths are reported
+# The atlas root, found by main() (ADR 0001, decision 6). Paths are reported
 # relative to it; None when the scanned paths are outside any atlas.
 ROOT: Optional[Path] = None
 ALLOWLIST = Path("ci") / "scan-allowlist.txt"  # relative to the atlas root

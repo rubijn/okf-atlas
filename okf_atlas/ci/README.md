@@ -2,11 +2,11 @@
 
 Role (ADR 0001): tooling. Scripts run by the CI pipeline, which has no read access to the infrastructure (ADR 0007).
 
-Python standard library only (ADR 0009). The root `.gitlab-ci.yml` (ADR 0007) runs the scripts on every merge request and every push to the default branch (see [`PIPELINE.md`](PIPELINE.md)); it first ran on 2026-11-13 on a real GitLab. Run them by hand too; they exit 1 on findings.
+Python standard library only (ADR 0009). An atlas's `.gitlab-ci.yml` (ADR 0007) runs them as `atlas` commands on every merge request and every push to the default branch (see the [CI fragment](../../docs/ci-fragment.md)); it first ran on 2026-11-13 on a real GitLab. Run them by hand too; they exit 1 on findings.
 
-The tools work on the atlas whose root holds `atlas.json`: the working directory or its first parent that does, or the folder given with `--root` (`validate.py`, `scan_secrets.py`, `stale_issues.py`, and the collectors; `lib/root.py`, ADR 0015 step 1). They no longer assume that they sit inside that atlas.
+The tools work on the atlas whose root holds `atlas.json`: the working directory or its first parent that does, or the folder given with `--root` (`validate.py`, `scan_secrets.py`, `stale_issues.py`, and the collectors; `lib/root.py`, ADR 0001, decision 6). They no longer assume that they sit inside that atlas.
 
-`atlas.json` is the atlas configuration (ADR 0015 decision 5, step 2), read and checked by `lib/config.py`: a missing or unknown key stops the tools with exit 2. It holds the values that used to be constants of the code: the atlas name, the citation prefix refused in bodies (`atlas` until contract 2.0, ADR 0014), the forge hosts and the personal-namespace rule, the default owner and its source, the default AWS region, the collectors and migration sources accepted in `atlas/log.md`, the stale label and the review policy. A change to it is a merge request like any contract change.
+`atlas.json` is the atlas configuration (ADR 0001, decision 7), read and checked by `lib/config.py`: a missing or unknown key stops the tools with exit 2. It holds the values that used to be constants of the code: the atlas name, the citation prefix refused in bodies (`atlas` until contract 2.0, ADR 0011), the forge hosts and the personal-namespace rule, the default owner and its source, the default AWS region, the collectors and migration sources accepted in `atlas/log.md`, the stale label and the review policy. A change to it is a merge request like any contract change.
 
 ## Present
 
@@ -15,9 +15,9 @@ The tools work on the atlas whose root holds `atlas.json`: the working directory
 Scans text files for what is forbidden everywhere: in the source, in the private export and in the public export. It does not flag 12-digit numbers or IPs (allowed in the private source; see `value_guard.py`).
 
 ```bash
-python3 ci/scan_secrets.py                 # default: atlas/ schemas/ index/ collect/ ci/ .ai/ and root *.md (also: make scan)
-python3 ci/scan_secrets.py exports/public  # an export is scanned only when passed explicitly
-python3 ci/scan_secrets.py --list-rules
+atlas scan                 # default: atlas/ schemas/ index/ collect/ ci/ .ai/ and root *.md (also: atlas scan)
+atlas scan exports/public  # an export is scanned only when passed explicitly
+atlas scan --list-rules
 ```
 
 - Skipped while walking: binaries, `.git/`, `tmp/`, `exports/` (unless passed explicitly), `node_modules/`.
@@ -53,7 +53,7 @@ Allowing a false positive. Keep it narrow and reviewable; prefer rewriting the t
 Guard for the public export: no 12-digit number (AWS account ID) and no IP address in any value, whatever the field. No allowlist.
 
 ```bash
-python3 ci/value_guard.py PATH ...   # directory: *.json, *.jsonl, *.md; a file: any type
+atlas value-guard PATH ...   # directory: *.json, *.jsonl, *.md; a file: any type
 ```
 
 From the future build (`ci/build_exports.py`, ADR 0006):
@@ -70,8 +70,8 @@ Rules: `value-12-digit` (also `1234-5678-9012`), `value-ipv4`, `value-ipv6`. Bou
 Builds the private and the public export of one version. The format (archive layout, records, catalogue, `content_hash`, `latest.json`, format versioning) is specified in [`schemas/export-format.md`](../schemas/export-format.md).
 
 ```bash
-python3 ci/build_exports.py --version 2026.11.13.1                 # into exports/ (git-ignored)
-python3 ci/build_exports.py --version 2026.11.13.1 --out /some/dir \
+atlas exports --version 2026.11.13.1                 # into exports/ (git-ignored)
+atlas exports --version 2026.11.13.1 --out /some/dir \
     [--atlas atlas] [--schemas schemas] [--index index] [--built-at 2026-11-13T14:05:00+01:00]
 ```
 
@@ -79,7 +79,7 @@ Writes, per export, `<out>/<export>/<version>/atlas-<export>.tar.gz`, its immuta
 
 - Fails, printing every problem and writing nothing, when: an entity file is outside the YAML subset (with file and line), sits in a folder without a schema, has a `type` that differs from its folder, or has a field unknown to its schemas, or has a `stale_after` or `verified[0].at` that is not an RFC 3339 timestamp with an offset; a forbidden file name (`.env`, `*.pem`…) is in `atlas/` or `index/`; `scan_secrets` finds something in either export; `value_guard` finds a 12-digit number or an IP in the public export. Exit 1; bad arguments exit 2.
 - Does not validate entities against the schemas (that is `validate.py`); it reads them only for the field names and the `publishable` markers.
-- Secret scan of the exports: JSON files are walked string by string, so a body keeps its lines; `scan:allow` markers travel with the text, and `ci/scan-allowlist.txt` entries apply to an entity's records under its source path (`atlas/<id>.md`), as in `make scan`.
+- Secret scan of the exports: JSON files are walked string by string, so a body keeps its lines; `scan:allow` markers travel with the text, and `ci/scan-allowlist.txt` entries apply to an entity's records under its source path (`atlas/<id>.md`), as in `atlas scan`.
 - Deterministic: the same inputs, `--version` and `--built-at` (default `<version date>T00:00:00Z`) give byte-identical archives.
 - Works on today's tree (no entity, `index/` holding its README and the three empty index files): eight empty type files, an empty catalogue, counts at 0.
 
@@ -88,12 +88,12 @@ Writes, per export, `<out>/<export>/<version>/atlas-<export>.tar.gz`, its immuta
 Generates the index from the entity files: the OKF `atlas/index.md` (with `okf_version: "0.2"`), one `atlas/<type>/index.md` per type folder that has entities, and `index/catalog.jsonl`, `index/names.json`, `index/relations.jsonl`. Formats, the name normalisation and the retrieval protocol: [`index/README.md`](../index/README.md).
 
 ```bash
-python3 ci/build_index.py           # also: make index; writes the files that differ, removes stale ones
-python3 ci/build_index.py --check   # also: make index-check; writes nothing (CI job check-index)
-python3 ci/build_index.py --atlas DIR --index DIR [--schemas schemas]   # another bundle, e.g. a collector trial under tmp/
+atlas index           # also: atlas index; writes the files that differ, removes stale ones
+atlas index --check   # also: atlas index --check; writes nothing (CI job check-index)
+atlas index --atlas DIR --index DIR [--schemas schemas]   # another bundle, e.g. a collector trial under tmp/
 ```
 
-- Exit 0 written (or fresh with `--check`); 1 with `--check` when a generated file is missing, different or extra (file names only, and the hint to run `make index`); 2 on a usage error or unreadable input, with nothing written: missing folder, schema error, an entity whose frontmatter does not parse (file and line, values redacted), an entity outside a type folder, a hand-written `index.md` under the bundle, or generated content that `scan_secrets.py` would flag (a YAML `# scan:allow` comment in an entity does not travel into the index).
+- Exit 0 written (or fresh with `--check`); 1 with `--check` when a generated file is missing, different or extra (file names only, and the hint to run `atlas index`); 2 on a usage error or unreadable input, with nothing written: missing folder, schema error, an entity whose frontmatter does not parse (file and line, values redacted), an entity outside a type folder, a hand-written `index.md` under the bundle, or generated content that `scan_secrets.py` would flag (a YAML `# scan:allow` comment in an entity does not travel into the index).
 - All-or-nothing: everything is built in memory, scanned, then written. Unchanged files are not rewritten. A stale generated `index.md` (a type folder that lost its last entity) is removed; nothing else is ever deleted, and `index/README.md` is kept.
 - `index.md` lines use publishable fields only (title, description, enum facets, `lifecycle`, `status`; ADR 0005). `index/` carries the full frontmatter and is private: the private export bundles `atlas/` (with the generated `index.md` files) and `index/`; the public export carries neither.
 - Deterministic: sorted, fixed formatting, final newline, no timestamp, no absolute path.
@@ -107,7 +107,7 @@ Reused by `build_exports.py`, `build_index.py`, `validate.py` and `collect/lib/`
 
 - `frontmatter.py`: strict reader of entity files. `read_file(path)` → `Document(data, body, body_line)`; `loads(yaml_text)`; `split(text)`; errors are `FrontmatterError` with `.path`, `.line`, `.message`. It reads only the YAML subset of the [writing guide §2.3](../schemas/entity-writing-guide.md) (block mappings and lists, lists of mappings, quoted and plain scalars, `true`/`false`, plain integers, comments) and keeps unquoted dates and timestamps as the strings written. It rejects with file and line: tabs, flow collections, anchors, aliases, tags, block and multi-line scalars, null and empty values, duplicate keys, YAML 1.1 booleans (`yes`, `on`…), floats, octal and other ambiguous numbers, unreal dates. The full subset is in the module docstring.
 - `schemas.py`: `load(schemas_dir)` → per type, the merged fields with their `publishable` marker and the `x-public-derived` fields; `resolve_path`; `schemas_digest` (type schemas and overlay).
-- `overlay.py`: `load(schemas_dir)` and `apply(schemas, added)`: the enum values of `schemas/overlay.json` merged into the base schemas (ADR 0015 step 3).
+- `overlay.py`: `load(schemas_dir)` and `apply(schemas, added)`: the enum values of `schemas/overlay.json` merged into the base schemas (ADR 0001, decision 8).
 - `bundle.py`: `entity_files(atlas_dir)` (IDs and type folders, skipping `index.md` and `log.md`), `tree_files(root)`.
 - `stale.py`: `load_thresholds(schemas_dir)` reads `schemas/stale-thresholds.json` strictly (one positive integer per entity type, types taken from the `schemas/*.schema.json` file names) and `is_stale(stale_after, lifecycle, now)` is the ADR 0008 §2 test (`now >= stale_after`, `decommissioned` exempt); used by `validate.py`, `stale_issues.py` and `collect/lib/provenance.py`. Tests: `test_stale.py`.
 - `status.py`: `expected_status(lifecycle, verified, unconfirmed)`, the `status` rule (ADR 0003 amendment of 2026-11-13); used by `validate.py` and by `collect/lib/provenance.py`, so the validator and the collectors apply one definition.
@@ -117,7 +117,7 @@ Tests: `test_build_exports.py` (filtering, derived field, `unconfirmed`, body ab
 ### Tests
 
 ```bash
-python3 -m unittest discover -s ci/tests   # also: make test (adds collect/tests)
+python3 -m unittest discover -s tests -t .   # the engine's tests
 ```
 
 Fixtures build secret-shaped strings at run time from fragments, so no literal secret sits in the repo; use only fictional values (`example.com`, documentation IP ranges, account `123456789012`).
@@ -125,11 +125,11 @@ Fixtures build secret-shaped strings at run time from fragments, so no literal s
 ## `validate.py` (ADR 0007, ADR 0009)
 
 ```bash
-python3 ci/validate.py                     # the real bundle atlas/ against schemas/ (also: make validate)
-python3 ci/validate.py --examples          # the fictional entities of schemas/examples/
-python3 ci/validate.py --strict            # warnings fail too
-python3 ci/validate.py --format json       # every finding, plus counts per type and per rule
-python3 ci/validate.py --max-per-rule 0    # text output without the warning cap
+atlas validate                     # the real bundle atlas/ against schemas/ (also: atlas validate)
+atlas validate --examples          # the fictional entities of schemas/examples/
+atlas validate --strict            # warnings fail too
+atlas validate --format json       # every finding, plus counts per type and per rule
+atlas validate --max-per-rule 0    # text output without the warning cap
 ```
 
 Exit 0 when there is no error, 1 on an error (or a warning with `--strict`), 2 on a usage or input problem. One line per finding, `<severity> <id or file>: <field>: <message> [<rule-id>]`, then counts per rule (`summary rule <rule-id>: …`, always complete), per type, and the total. It never prints a field value.
@@ -154,9 +154,9 @@ Tests: `test_validate.py`, `test_jsonschema_subset.py`; fixture bundle `tests/fi
 Weekly job of the scheduled pipeline (`stale-issues` in `.gitlab-ci.yml`). Keeps at most one open issue per entity type, titled `Stale entities: <type>` and labelled `atlas-stale`, listing the stale entities (`now >= stale_after`, `decommissioned` exempt, `lib/stale.py`) oldest first with their `stale_after` and collector. Reads `atlas/`, `schemas/` and `collect/*/fields.json` only; its only network calls go to this project's issues API.
 
 ```bash
-python3 ci/stale_issues.py --dry-run          # also: make stale; no token set = dry run, no API call
-python3 ci/stale_issues.py --now 2027-01-01T00:00:00Z --dry-run
-python3 ci/stale_issues.py --summary stale-summary.json \
+atlas stale --dry-run          # also: atlas stale --dry-run; no token set = dry run, no API call
+atlas stale --now 2027-01-01T00:00:00Z --dry-run
+atlas stale --summary stale-summary.json \
     [--atlas atlas] [--schemas schemas] [--collect collect] [--label atlas-stale] \
     [--max-items 500] [--api-url URL] [--project-id ID]   # CI: $CI_API_V4_URL, $CI_PROJECT_ID
 ```
@@ -164,12 +164,12 @@ python3 ci/stale_issues.py --summary stale-summary.json \
 - Token: `ATLAS_STALE_TOKEN` (project access token, role Reporter, scope `api`). Unset: dry run from the local files. Sent in a header only, never printed.
 - A dry run never writes; with a token it reads the open issues to print the exact plan (create, update, close, none).
 - Exit 0 when done (stale entities are not a failure), 1 on an API error or an unreadable entity, 2 on usage.
-- Rules, cap (500 entities per issue), API calls and the admin's set-up steps (label, token, variable, schedule): [`PIPELINE.md`](PIPELINE.md#stale-job-adr-0008).
+- Rules, cap (500 entities per issue), API calls and the admin's set-up steps (label, token, variable, schedule): the [CI fragment](../../docs/ci-fragment.md).
 
 Tests: `test_stale_issues.py` (fake HTTP transport, no network).
 
 ## Planned
 
-- Not built in the pipeline: the bucket and OIDC role behind `publish.yml` (ADR 0006). The stale job is wired; its schedule, token and label are left to an admin.
+- Each atlas creates its bucket and OIDC roles, and the schedule, token and label of the stale job (ADR 0006, ADR 0008).
 
 Editing: hand-written scripts, committed.

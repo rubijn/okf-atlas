@@ -45,12 +45,12 @@ Procedure:
 1. Run a dry run. The servers without an entry are listed by provider and key. Add `--show-names` to see their names next to the keys, in your terminal only.
 2. Choose a neutral name for each: what the server is for (`ovh-gitlab`, `sys-backup-1`), never a part of its name. The collector refuses a neutral name that repeats the server name or its first label.
 3. Add one line per server to `neutral-names.json`: `"<key>": "hosting-site/<neutral-name>"`.
-4. To get the key of a server you know without running a collection: `python3 -m collect.ovh --key <provider>` reads one service name on its standard input and prints the key, nothing else. It calls nothing.
+4. To get the key of a server you know without running a collection: `atlas collect ovh --key <provider>` reads one service name on its standard input and prints the key, nothing else. It calls nothing.
 
 Example with a fictional server `srv-example.invalid` at OVH:
 
 ```bash
-printf 'srv-example.invalid\n' | python3 -m collect.ovh --key ovh
+printf 'srv-example.invalid\n' | atlas collect ovh --key ovh
 # 94f7fe38f8591c10a54204283471672ff668f491b8362da475ee26859bcd6e10
 ```
 
@@ -102,14 +102,14 @@ Exit code: `0` when every provider with credentials was read and nothing was ski
 ## Run
 
 ```bash
-make collect-ovh-dry                       # computes and reports, writes nothing
-make collect-ovh-dry PROVIDER=soyoustart   # one provider
+atlas collect ovh --dry-run                       # computes and reports, writes nothing
+atlas collect ovh --dry-run PROVIDER=soyoustart   # one provider
 git switch --no-track -c collect/ovh-YYYY-MM-DD
-make collect-ovh                           # writes atlas/hosting-site/ and atlas/log.md
-make index && make validate && make scan && make test
+atlas collect ovh --dry-run                           # writes atlas/hosting-site/ and atlas/log.md
+atlas index && atlas validate && atlas scan
 ```
 
-Options of `python3 -m collect.ovh`: `--provider ovh|soyoustart|all`, `--dry-run`, `--show-names`, `--key <provider>`, `--run-at`, `--atlas`.
+Options of `atlas collect ovh`: `--provider ovh|soyoustart|all`, `--dry-run`, `--show-names`, `--key <provider>`, `--run-at`, `--atlas`.
 
 ## Not verified
 

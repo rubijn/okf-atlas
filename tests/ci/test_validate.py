@@ -588,7 +588,7 @@ class RuleTests(Workspace):
                         (E, self.REPO_ID + "-copy", "forge+forge_id", "natural-key-unique"))
 
     def test_natural_key_repo_other_forge(self):
-        # The same project ID on another forge is another repository (ADR 0014 §2).
+        # The same project ID on another forge is another repository (ADR 0011 §2).
         self.copy(self.REPO_ID + ".md", "repo/example-group/apps/example-api-copy.md",
                   ('resource: "https://gitlab.example.com/example-group/apps/example-api"',
                    'resource: "https://gitlab.example.com/example-group/apps/example-api-copy"'),
@@ -653,7 +653,7 @@ class BodyLinkTests(Workspace):
         self.assertOnly((E, self.S, "body line 26", "link-atlas-citation"))
 
     def test_prefixed_citation(self):
-        # The citation prefix of this atlas (atlas.json, ADR 0014 §3).
+        # The citation prefix of this atlas (atlas.json, ADR 0011 §3).
         self.add_line("- See [x](example-atlas:tool/example-tracker).")
         self.assertOnly((E, self.S, "body line 26", "link-atlas-citation"))
 

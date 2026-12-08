@@ -1,4 +1,4 @@
-"""Tests for ci/lib/overlay.py (schemas/overlay.json, ADR 0015 step 3)."""
+"""Tests for ci/lib/overlay.py (schemas/overlay.json, ADR 0001, decision 8)."""
 import json
 import sys
 import tempfile
