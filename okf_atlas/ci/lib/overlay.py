@@ -1,4 +1,4 @@
-"""The schema overlay of an atlas: `schemas/overlay.json` (ADR 0015, step 3).
+"""The schema overlay of an atlas: `schemas/overlay.json` (ADR 0001, decision 8).
 
 The base schemas (`schemas/*.schema.json`) are the shared contract and hold
 no value specific to one atlas. An atlas adds its own enum values in its

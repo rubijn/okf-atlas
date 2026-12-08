@@ -1,4 +1,4 @@
-"""`python3 -m okf_atlas.collect.ovh`: see `collector.main`."""
+"""`atlas collect ovh`: see `collector.main`."""
 import sys
 
 from .collector import main

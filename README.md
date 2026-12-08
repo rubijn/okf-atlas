@@ -13,7 +13,7 @@ Each atlas is a separate repository, configured by its own `atlas.json`. This re
 
 ## Status
 
-The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the engine's own decision records (`docs/adr/`), a neutral rewrite of the tool READMEs and a documented CI fragment, the GitHub collector and the Claude plugin `atlas`.
+The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the GitHub collector and the Claude plugin `atlas`. The rules are in [`docs/adr/`](docs/adr/README.md); an atlas's GitLab pipeline is in [`docs/ci-fragment.md`](docs/ci-fragment.md).
 
 ## Use
 
@@ -38,6 +38,8 @@ The atlas is the folder that holds `atlas.json`: `--root DIR`, else `$OKF_ATLAS_
 | `okf_atlas/collect/` | the collector library and the GitLab, AWS and OVH collectors, with their `fields.json` |
 | `okf_atlas/schemas/` | the shared contract: the type schemas, `export-format.md`, `consumer-contract.md`, the writing guide, the log format and fictional examples |
 | `tests/` | the tests, on the fictional atlas of `tests/fixtures/example-atlas/` |
+| `docs/adr/` | the decision records: the generic rules of an atlas |
+| `docs/ci-fragment.md` | the GitLab pipeline of an atlas, to copy |
 
 An atlas keeps only what is its own: `atlas/`, `index/`, `atlas.json`, `schemas/overlay.json` (its enum values), `schemas/vocab/`, `schemas/stale-thresholds.json` and its collector tables in `collect/<collector>/` (exclusions, neutral names, kinds by group).
 

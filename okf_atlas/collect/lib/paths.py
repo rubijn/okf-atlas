@@ -1,7 +1,7 @@
 """Locations used by the collectors.
 
 The atlas root is found from the working directory, or set by `--root`
-(`set_root`), as for the `ci/` tools (ADR 0015, decision 9 step 1); its
+(`set_root`), as for the `ci/` tools (ADR 0001, decision 6); its
 `atlas.json` gives the values that differ between atlases (`config`, step 2). The
 collectors' field declarations (`collect/<collector>/fields.json`) ship with the
 engine: they are part of the shared contract. The tables that name what one

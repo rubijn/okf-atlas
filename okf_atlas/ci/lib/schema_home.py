@@ -1,4 +1,4 @@
-"""Where the type schemas come from (ADR 0015, decision 2 and 4).
+"""Where the type schemas come from (ADR 0001, decisions 4 and 5).
 
 The type schemas (`common.schema.json` and one `<type>.schema.json` per entity
 type) are the shared contract: they ship with the engine, in

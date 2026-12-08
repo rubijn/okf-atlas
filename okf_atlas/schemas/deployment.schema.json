@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Atlas entity: deployment",
-  "description": "A service or tool running in one environment, in an AWS account or on a hosting site (ADR 0003 §1, ADR 0011 §2). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "description": "A service or tool running in one environment, in an AWS account or on a hosting site (ADR 0003 §1). Common fields come from common.schema.json; keys in neither schema are rejected.",
   "$ref": "common.schema.json",
   "type": "object",
   "required": [

@@ -7,7 +7,7 @@ Two modes, both print one version on stdout:
 
   --counter N      N is a monotonic number supplied by the caller (the CI pipeline IID).
                    Prints <today>.N. Needs no read access to the bucket. This is the mode
-                   ci/publish.yml uses. N does not restart at 1 each day; versions still
+                   the publish job of the CI fragment (docs/ci-fragment.md) uses. N does not restart at 1 each day; versions still
                    sort by (date, N) and are unique.
   --previous V     V is the previous version (read from private/latest.json), or "" for
                    none. Same date as today: N+1. Older date: <today>.1.

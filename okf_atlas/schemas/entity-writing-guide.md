@@ -3,7 +3,7 @@
 How to write or edit one entity file under `atlas/`, by hand or from a collector. Read it before creating an entity; it takes about five minutes.
 
 - **Readers:** an agent or admin editing an entity by hand, and collector authors.
-- **Status:** the schemas (`schemas/*.schema.json`) win on fields and `make validate` checks an entity against them; this guide keeps the body, style and link rules.
+- **Status:** the schemas (`schemas/*.schema.json`) win on fields and `atlas validate` checks an entity against them; this guide keeps the body, style and link rules.
 - **Why it lives in `schemas/`:** every non-reserved `.md` file inside the bundle is an OKF concept (spec §3.1). This file must not be one.
 - **Marking:** each rule cites its ADR or the OKF v0.2 spec (`SPEC.md` in `GoogleCloudPlatform/open-knowledge-format`). Rules marked **[guide]** are conventions this guide adds where neither settles the point; challenge them in review.
 
@@ -30,12 +30,12 @@ Do not invent keys. Adding a field needs an ADR or a reviewed schema change (ADR
 
 - Which fields are publishable: ADR 0005 §4 and its amendment (`unconfirmed`, `stale_after` and `status` are).
 - `environment` on a `deployment` is the role the deployment plays; it may differ from its account's `environment` (ADR 0003, amendment 5). Thresholds for `stale_after`: ADR 0008 §1.
-- Always write the OKF `status` key (spec §5.4) next to `lifecycle` (ADR 0003, amendment 1). `lifecycle` describes the thing, `status` the file. `status` is not a judgement: it follows from other fields (ADR 0003, amendment of 2026-11-13), in this order: `deprecated` if and only if `lifecycle: decommissioned`; `stable` if `verified` holds a trusted actor (`human:<role>` or `process:collect-<collector>`) **and** `unconfirmed` is absent or empty; `draft` otherwise. A wrong `status` fails `make validate` (rule `draft-until-trusted-verification`).
+- Always write the OKF `status` key (spec §5.4) next to `lifecycle` (ADR 0003, amendment 1). `lifecycle` describes the thing, `status` the file. `status` is not a judgement: it follows from other fields (ADR 0003, amendment of 2026-11-13), in this order: `deprecated` if and only if `lifecycle: decommissioned`; `stable` if `verified` holds a trusted actor (`human:<role>` or `process:collect-<collector>`) **and** `unconfirmed` is absent or empty; `draft` otherwise. A wrong `status` fails `atlas validate` (rule `draft-until-trusted-verification`).
 - `tool.hosting_model`: `saas` is hosted by the vendor; `self-hosted` is third-party software we install and run (GitLab); `internal` is software we develop (ADR 0003, amendment 4).
 - Fields whose format ADR 0003 §3 leaves open (`auth`, `audience`, `stack`, `deployed_by`, `endpoints`, `logs`, …) are free text: a string, or a list of strings (ADR 0003, amendment 2). Relations are bare IDs; vocabulary fields are codes.
-- `repo.part_of` is always a list of one or more bare IDs (services, tools or products), one per line, no duplicates, even with a single target. A repository that builds or deploys several services or tools names them all (ADR 0003, amendment of 2026-11-14). A scalar `part_of: service/x` fails `make validate`.
+- `repo.part_of` is always a list of one or more bare IDs (services, tools or products), one per line, no duplicates, even with a single target. A repository that builds or deploys several services or tools names them all (ADR 0003, amendment of 2026-11-14). A scalar `part_of: service/x` fails `atlas validate`.
 - `alert.has_action` is `true` only when the alert actually reaches a person or a channel, whatever the path (a topic with a subscriber, a chat or paging integration, a handler that notifies someone). An action that points to a topic with no subscriber is `false`. An alarm that notifies nobody is still written as an `alert`, with `has_action: false` (ADR 0003, amendment of 2026-11-14).
-- `deployment.secret_refs` and `repo.secret_refs` hold names of secrets: a Kubernetes or Secrets Manager secret name, or a HashiCorp Vault path written as a name (`secret/<team>/<app>/<name>`). Never a Vault link or URL (an `https` address or one with the `vault` URL scheme), never the host name of the secrets store, never a value (ADR 0003 §9, ADR 0005 amendment of 2026-11-14). `make scan` and the collectors' redaction refuse a link and accept the bare path.
+- `deployment.secret_refs` and `repo.secret_refs` hold names of secrets: a Kubernetes or Secrets Manager secret name, or a HashiCorp Vault path written as a name (`secret/<team>/<app>/<name>`). Never a Vault link or URL (an `https` address or one with the `vault` URL scheme), never the host name of the secrets store, never a value (ADR 0003 §9, ADR 0005 amendment of 2026-11-14). `atlas scan` and the collectors' redaction refuse a link and accept the bare path.
 - `usage_count`, `usage_window` and the computation keys of spec §10 are not used.
 
 ### 2.2 Key order [guide]
@@ -67,12 +67,12 @@ Collectors write the same order, so diffs stay small.
 
 - Never write `[TO CONFIRM]`, `TBD`, `?` or any inline marker in a value.
 - A value you cannot confirm: write the value the sources support, and add the field name to `unconfirmed`.
-- A required field with no supported value: write `unknown` and list the field. `owner`, `lifecycle`, every enum of ADR 0003 §4, every required vocabulary field (ADR 0003 §2 and amendment 3) and two required free-text fields, `hosting-site.operator` and `deployment.deployed_by` (ADR 0003, amendment of 2026-11-14), accept `unknown`. Write the bare string `unknown`, not a list holding it; `make validate` requires the field in `unconfirmed` either way (rule `unknown-listed-in-unconfirmed`).
-- Any other required field (a relation, `forge`, `forge_id`, `account_id`, `name_pattern`, …) has no unknown value: do not guess, and do not write the entity without it. Stop and ask an admin. `forge` and `forge_id` replaced `gitlab_id` with ADR 0014; a `repo` entity is created by a collector, never by hand.
+- A required field with no supported value: write `unknown` and list the field. `owner`, `lifecycle`, every enum of ADR 0003 §4, every required vocabulary field (ADR 0003 §2 and amendment 3) and two required free-text fields, `hosting-site.operator` and `deployment.deployed_by` (ADR 0003, amendment of 2026-11-14), accept `unknown`. Write the bare string `unknown`, not a list holding it; `atlas validate` requires the field in `unconfirmed` either way (rule `unknown-listed-in-unconfirmed`).
+- Any other required field (a relation, `forge`, `forge_id`, `account_id`, `name_pattern`, …) has no unknown value: do not guess, and do not write the entity without it. Stop and ask an admin. `forge` and `forge_id` replaced `gitlab_id` with ADR 0011; a `repo` entity is created by a collector, never by hand.
 - An optional field you know nothing about: omit it. Do not write `null`, `""` or `false` for "unknown" [guide].
 - Every name in `unconfirmed` gets one bullet in the body's `# Open questions` saying why [guide].
 - While `unconfirmed` lists anything, `status` is `draft` (§2.1). Removing the last name makes it `stable`, if a person or a collector has verified the entity.
-- `owner` is a team or vendor, never a person (ADR 0003 §2, ADR 0005 §9). With no source naming one, it is `architecture`, the default team, with the source `{id: owner, resource: "user:2026-11-19"}` (ADR 0003, amendment of 2026-11-19).
+- `owner` is a team or vendor, never a person (ADR 0003 §2, ADR 0005 §9). With no source naming one, it is the default team of the atlas (`defaults.owner` in `atlas.json`), with the source `defaults.owner_source` (ADR 0003, amendment of 2026-11-19).
 
 ### 2.5 Provenance, actors and freshness (ADR 0004)
 
@@ -89,7 +89,7 @@ Actors in `verified[].by` and `generated.by` (ADR 0004, amendment of 2026-11-13;
 
 - Editing text is not verifying (spec §5.2 keeps the two apart). Add a `verified` entry only after a check.
 - An agent or a script never writes a `human:` actor: OKF consumers derive trust from that prefix. Only the person who checked adds it.
-- An entity with no `human:` and no `process:collect-` entry in `verified` is `status: draft`, and so is an entity that still lists a field in `unconfirmed`, whoever verified it. It becomes `stable` when a person or a collector has verified it **and** nothing is left in `unconfirmed`. A collector-created entity whose `kind` or `lifecycle` is `unknown` therefore stays `draft` until a person fills those fields and removes them from `unconfirmed`; its `owner` is seeded as `architecture` (ADR 0003, amendment of 2026-11-19).
+- An entity with no `human:` and no `process:collect-` entry in `verified` is `status: draft`, and so is an entity that still lists a field in `unconfirmed`, whoever verified it. It becomes `stable` when a person or a collector has verified it **and** nothing is left in `unconfirmed`. A collector-created entity whose `kind` or `lifecycle` is `unknown` therefore stays `draft` until a person fills those fields and removes them from `unconfirmed`; its `owner` is seeded with the default team of `atlas.json` (ADR 0003, amendment of 2026-11-19).
 
 Prefixes for `sources[].resource` (ADR 0004 §3):
 
@@ -130,7 +130,7 @@ Use only these headings, as `#` level-one headings in this order, and omit those
 |---|---|
 | `# Layout` | How the thing is built and organised: components, internal names, data held, how parts connect, links to related entities. |
 | `# Build and run` | `repo` only: entry points, build and test commands, what the CI does. |
-| `# Resources` | Low-level resources that are not entities: IAM roles, buckets, ENIs, endpoints, account IDs found in code (ADR 0011 §2). On a `cloud-account`: account-level resources no deployment owns. On a `service` or a `tool`: the resources of a network link, or of a service spread over several regions, that belong to no single deployment (ADR 0003, amendment of 2026-11-14). |
+| `# Resources` | Low-level resources that are not entities: IAM roles, buckets, ENIs, endpoints, account IDs found in code. On a `cloud-account`: account-level resources no deployment owns. On a `service` or a `tool`: the resources of a network link, or of a service spread over several regions, that belong to no single deployment (ADR 0003, amendment of 2026-11-14). |
 | `# Restart` | `deployment` only: how it is restarted or redeployed (mechanism, pipeline, by name). Facts, not a runbook. |
 | `# Known false signals` | Symptoms or alerts that look like failures but are not, and why. |
 | `# Known limits` | Known limitations, gaps, workarounds, what the atlas deliberately does not record. |
@@ -150,15 +150,15 @@ Which headings each type uses (ADR 0003 tasks name `deployment`'s resources, res
 | `deployment` | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `alert` | what is measured, how it reaches its channels | | | | ✓ | ✓ | ✓ | ✓ |
 
-Where migrated content lands: technical prose of a sheet of the former `docs/` site beyond the fields goes to the `tool` body (ADR 0013 §2); repo-note managed blocks and `## Notes` go to the `repo` body (ADR 0012 §4); IAM roles, buckets, ENIs and endpoints of an inventory row go to `# Resources` of its `deployment`, or of its `cloud-account`, `service` or `tool` when no single deployment owns them (ADR 0003, amendment of 2026-11-14), and its `running`/`standby`/`stopped` status to `# Observations` (ADR 0011 §2, §5); open questions travel to `# Open questions` (ADR 0011, Consequences).
+Where migrated content lands: technical prose beyond the fields goes to the body of the entity; resources of an inventory row that are not entities (IAM roles, buckets, ENIs, endpoints) go to `# Resources`; an observed state (`running`, `standby`, `stopped`) goes to `# Observations`, dated; open questions travel to `# Open questions`.
 
 ### 3.2 Rules
 
-- **Never the only place.** A value that a schema field can hold goes in that field, on the entity whose type has it (ADR 0002 §8). The body may explain it, never be its only record. Hosting of a tool belongs in its `deployment` (`region`, `runtime`, `account`, `datastores`), not in the tool body (ADR 0013 §2).
+- **Never the only place.** A value that a schema field can hold goes in that field, on the entity whose type has it (ADR 0002 §8). The body may explain it, never be its only record. Hosting of a tool belongs in its `deployment` (`region`, `runtime`, `account`, `datastores`), not in the tool body.
 - **No reverse relations.** Do not list children (a tool's deployments, a product's services, a service's or tool's repositories). The child names its parent (`deployment.of`, `service.product`, `repo.part_of`); the reverse view is computed into `index/relations.jsonl` (ADR 0003 §5) [guide: same drift risk as storing both sides]. A body link to a child for reading (`# Layout`) is fine; it is never the record of the relation.
 - **Facts with sources.** End each factual bullet with a footnote keyed to a `sources[].id`: `...[^gl-app]` and, once at the end, `[^gl-app]: <source title>` (spec §5.1). No `# Citations` or `# Sources` list (spec §13.1).
-- **Write for an agent.** Bullets and tables, one fact per bullet, exact names in backticks, no narrative, no marketing, no repetition of the frontmatter. Diagrams, glossaries, use cases, screenshots and "who uses it" belong to the site repo (ADR 0013 §2) [guide: no diagrams in bodies].
-- **No volatile facts** (image versions, alarm states, certificate expiry, subscriber counts) except as a dated `# Observations` bullet (ADR 0003 §8, ADR 0011, Consequences).
+- **Write for an agent.** Bullets and tables, one fact per bullet, exact names in backticks, no narrative, no marketing, no repetition of the frontmatter. Diagrams, glossaries, use cases, screenshots and "who uses it" belong to the consumers that render the atlas for people [guide: no diagrams in bodies].
+- **No volatile facts** (image versions, alarm states, certificate expiry, subscriber counts) except as a dated `# Observations` bullet (ADR 0003 §8).
 - **No procedures.** Runbooks and escalation stay in the repositories that consume the atlas.
 
 ### 3.3 Never in a file (frontmatter or body)
@@ -166,7 +166,7 @@ Where migrated content lands: technical prose of a sheet of the former `docs/` s
 - Secrets: credentials, passwords, tokens, keys, share keys in URLs, HashiCorp Vault links or URLs, the host name of the secrets store. Name a secret only (`secret_refs`; a bare Vault path is a name, §2.1) (ADR 0003 §9, ADR 0005 §7 and amendment of 2026-11-14).
 - Local filesystem paths (ADR 0005 §8, ADR 0010 §1). Clone locations go in the git-ignored `local-repos.json`.
 - Personal data: individual names, personal e-mails, phone numbers, AWS root e-mails (ADR 0005 §9).
-- The body is private: it is never exported publicly (ADR 0005 §5). Account IDs, IPs and host names are allowed in it, but follow the [`AGENTS.md` identifier table](../AGENTS.md#content-and-safety-rules): never in `sources[].resource` or a publishable field. Refer to an account by linking its `cloud-account` entity rather than writing its number (ADR 0012 §4).
+- The body is private: it is never exported publicly (ADR 0005 §5). Account IDs, IPs and host names are allowed in it, but follow the [`AGENTS.md` identifier table](../AGENTS.md#content-and-safety-rules): never in `sources[].resource` or a publishable field. Refer to an account by linking its `cloud-account` entity rather than writing its number.
 
 ## 4. Links
 
@@ -177,7 +177,7 @@ Where migrated content lands: technical prose of a sheet of the former `docs/` s
 | body, external | footnote to a `sources` entry, or a plain Markdown link to a URL | `[^vendor-doc]` |
 
 - `repo/` IDs are nested: link the full path, `/repo/<group>/<subgroup>/<project>.md`. Link text: the project path or the entity `title` [guide].
-- No wikilinks, no relative links (`./x.md`), no link to an alias, no link to `docs/` pages (removed by ADR 0013) [guide for the last three].
+- No wikilinks, no relative links (`./x.md`), no link to an alias [guide for the last three].
 - `<atlas>:<id>` (the atlas name, for example `example-atlas:<id>`) is how consumer repos cite entities (ADR 0006; the bare `atlas:<id>` is refused). Do not use it inside the atlas: link `/type/slug.md`.
 - **Target does not exist yet.** OKF tolerates broken links (spec §6.1); the atlas lint does not (ADR 0009 §5). Either create the target in the same change from the minimal skeleton (§5.2, with `owner: unknown` and `unconfirmed`), or name it in plain text without a link under `# Open questions`. Never link a guessed ID [guide].
 
@@ -250,7 +250,7 @@ stale_after: 2027-11-13T10:00:00+01:00
 [^sheet]: Legacy sheet for Example Dashboard (English), generated 2026-10-29.
 ```
 
-Not carried over, on purpose: who uses it, use cases, diagram, glossary, screenshots (site repo, ADR 0013 §2); region, runtime, database, load balancer, DNS (the `deployment` entity); CI and image builds (the `repo` entities); latest-change dates (`repo.last_activity`, collected); framework versions (volatile, ADR 0003 §8).
+Not carried over, on purpose: who uses it, use cases, diagram, glossary, screenshots (the consumers that render the atlas for people); region, runtime, database, load balancer, DNS (the `deployment` entity); CI and image builds (the `repo` entities); latest-change dates (`repo.last_activity`, collected); framework versions (volatile, ADR 0003 §8).
 
 ### 5.2 Minimal skeleton
 
@@ -287,7 +287,7 @@ stale_after: <newest verified at + type threshold>
 
 ## 6. After writing (ADR 0009 §4)
 
-Follow the write loop: the entity, then the entities it links to, then an `atlas/log.md` entry in the format of [`log-format.md`](log-format.md), then the index rebuild: `make index` (`ci/build_index.py`), whose output is committed with the change ([`index/README.md`](../index/README.md)). Run `make validate` (`ci/validate.py`) and `make index-check`.
+Follow the write loop: the entity, then the entities it links to, then an `atlas/log.md` entry in the format of [`log-format.md`](log-format.md), then the index rebuild: `atlas index` (`ci/build_index.py`), whose output is committed with the change ([`index/README.md`](../index/README.md)). Run `atlas validate` (`ci/validate.py`) and `atlas index --check`.
 
 ## 7. Pre-merge checklist
 
@@ -300,4 +300,4 @@ Follow the write loop: the entity, then the entities it links to, then an `atlas
 - [ ] Every body fact has a footnote to a `sources[].id`.
 - [ ] Links bundle-absolute, relations bare IDs, every target exists.
 - [ ] No secret, Vault link, local path or personal data; no account ID, IP or host name in a publishable field or `sources`.
-- [ ] Linked entities updated, log entry written (`log-format.md`), index rebuilt with `make index` and committed.
+- [ ] Linked entities updated, log entry written (`log-format.md`), index rebuilt with `atlas index` and committed.

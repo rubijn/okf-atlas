@@ -1,4 +1,4 @@
-"""Tests for ci/lib/config.py (atlas.json, ADR 0015 step 2)."""
+"""Tests for ci/lib/config.py (atlas.json, ADR 0001, decision 7)."""
 import copy
 import json
 import sys

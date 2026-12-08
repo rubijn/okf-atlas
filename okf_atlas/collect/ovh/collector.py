@@ -1,9 +1,9 @@
 """The OVH collector run and its command line (ADR 0007).
 
-    python3 -m collect.ovh --dry-run                 # writes nothing
-    python3 -m collect.ovh                           # writes atlas/hosting-site/
-    python3 -m collect.ovh --provider soyoustart --dry-run
-    python3 -m collect.ovh --key ovh < name.txt      # key of a server for neutral-names.json
+    atlas collect ovh --dry-run                 # writes nothing
+    atlas collect ovh                           # writes atlas/hosting-site/
+    atlas collect ovh --provider soyoustart --dry-run
+    atlas collect ovh --key ovh < name.txt      # key of a server for neutral-names.json
 
 One `hosting-site` entity per dedicated server of OVH and SoYouStart. The ID
 of an entity never comes from the name of its server: `neutral-names.json`
@@ -274,7 +274,7 @@ def _main_key(provider: str, stdin) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        prog="python3 -m collect.ovh",
+        prog="atlas collect ovh",
         description="Collect the dedicated servers of OVH and SoYouStart, read-only (ADR 0007): "
                     "refreshes the hosting-site entities. Credentials come from environment "
                     "variables only (collect/ovh/README.md); a provider without them is skipped.")

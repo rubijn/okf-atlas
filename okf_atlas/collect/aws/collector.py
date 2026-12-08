@@ -1,11 +1,11 @@
 """The AWS collector run and its command line (ADR 0007).
 
-    python3 -m collect.aws --profile <profile> --dry-run    # writes nothing
-    python3 -m collect.aws --profile <profile>              # writes atlas/cloud-account/
-    python3 -m collect.aws --what alarms --place <profile>:<region> [--place ...] --dry-run
-    python3 -m collect.aws --what alarms --place <profile>:<region> [--place ...]
-    python3 -m collect.aws --what deployments --place <profile>:<region> [--place ...] --dry-run
-    python3 -m collect.aws --what deployments --place <profile>:<region> [--place ...]
+    atlas collect aws --profile <profile> --dry-run    # writes nothing
+    atlas collect aws --profile <profile>              # writes atlas/cloud-account/
+    atlas collect aws --what alarms --place <profile>:<region> [--place ...] --dry-run
+    atlas collect aws --what alarms --place <profile>:<region> [--place ...]
+    atlas collect aws --what deployments --place <profile>:<region> [--place ...] --dry-run
+    atlas collect aws --what deployments --place <profile>:<region> [--place ...]
 
 Accounts: the profile is one of the management account, with a read-only
 permission set (see README.md). Alarms: one place per account and region to
@@ -235,7 +235,7 @@ def _main_deployments(args, atlas_dir: Path) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        prog="python3 -m collect.aws",
+        prog="atlas collect aws",
         description="Collect from AWS, read-only (ADR 0007): cloud-account entities from "
                     "Organizations and Identity Center (--what accounts, the default), or "
                     "the refresh of the existing alert entities from the CloudWatch alarms "

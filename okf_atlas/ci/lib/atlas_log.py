@@ -87,7 +87,7 @@ def _real_date(s: str) -> bool:
 def check(text: str, *, types, actor_pattern: str, roles, collectors, sources) -> list:
     """Problems of `atlas/log.md`. `collectors` and `sources` are the values
     `collector` and `source` may take: `collectors` and `migration_sources`
-    of `atlas.json` (ADR 0015)."""
+    of `atlas.json` (ADR 0001, decision 7)."""
     problems: list = []
     add = problems.append
     actor_re = re.compile(actor_pattern)

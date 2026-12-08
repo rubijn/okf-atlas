@@ -1,6 +1,6 @@
 """GitLab collector: `repo` entities from the GitLab projects API (ADR 0007).
 
-Run from the repository root: `python3 -m collect.gitlab --help`.
+Run from the repository root: `atlas collect gitlab --help`.
 
 * `api`: the only module that talks to GitLab, through `glab api`, GET only.
 * `mapping`: pure functions from API dicts to observations (no network, tested).

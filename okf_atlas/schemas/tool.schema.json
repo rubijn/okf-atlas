@@ -43,7 +43,7 @@
       ]
     },
     "url": {
-      "description": "URL of the tool (ADR 0003 §3, ADR 0013 §2).",
+      "description": "URL of the tool (ADR 0003 §3).",
       "publishable": true,
       "type": "string"
     },
@@ -54,7 +54,7 @@
       "x-vocab": "vendors"
     },
     "auth": {
-      "description": "Access method; free text (ADR 0003 §3, amendment 2, ADR 0013 §2).",
+      "description": "Access method; free text (ADR 0003 §3, amendment 2).",
       "publishable": true,
       "type": [
         "string",
@@ -65,7 +65,7 @@
       }
     },
     "access_request": {
-      "description": "How to request access; free text (ADR 0003 §3, amendment 2, ADR 0013 §2).",
+      "description": "How to request access; free text (ADR 0003 §3, amendment 2).",
       "publishable": true,
       "type": [
         "string",

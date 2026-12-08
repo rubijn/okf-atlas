@@ -82,7 +82,7 @@ def _load(schemas_dir: str) -> dict:
     for path in sorted(base.glob("*" + SUFFIX)):
         if path.name != COMMON:
             docs[path.name[: -len(SUFFIX)]] = _read(path)
-    # The atlas's own enum values (schemas/overlay.json, ADR 0015 step 3).
+    # The atlas's own enum values (schemas/overlay.json, ADR 0001, decision 8).
     try:
         docs = overlay.apply(docs, overlay.load(root))
     except overlay.OverlayError as e:

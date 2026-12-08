@@ -4,11 +4,11 @@ What a repository must implement to consume an atlas export (ADR 0006 decision 5
 
 Words: MUST and MUST NOT are requirements. **Contract decision** marks a rule that neither the ADRs nor `EF` settle; changing one needs a new version of this document.
 
-This contract version: **2** (ADR 0014, 2026-12-08). It covers `format_version` MAJOR **2** of the export. Changes from version 1: the format id is `okf-atlas-export`; every descriptor and manifest names its atlas in `atlas`, and the lock pins it (`lock_format` 2); a citation is written `<atlas>:<id>`, the name of the atlas as prefix, and the bare `atlas:` of version 1 is malformed; `repo` entities carry `forge` and `forge_id` instead of `gitlab_id`, so every `repo` hash changed once. A consumer of version 1 moves by rewriting its citations, then re-baselining its lock on a 2.x export (section 2, `bump --rebaseline`).
+This contract version: **2** (ADR 0011, 2026-12-08). It covers `format_version` MAJOR **2** of the export. Changes from version 1: the format id is `okf-atlas-export`; every descriptor and manifest names its atlas in `atlas`, and the lock pins it (`lock_format` 2); a citation is written `<atlas>:<id>`, the name of the atlas as prefix, and the bare `atlas:` of version 1 is malformed; `repo` entities carry `forge` and `forge_id` instead of `gitlab_id`, so every `repo` hash changed once. A consumer of version 1 moves by rewriting its citations, then re-baselining its lock on a 2.x export (section 2, `bump --rebaseline`).
 
 ## 1. Fetching
 
-Inputs: `ATLAS_EXPORT_PREFIX` (`private` or `public`), `ATLAS_EXPORT_VERSION`, `ATLAS_EXPORT_SOURCE_URL` (ADR 0006 §4, `ci/PIPELINE.md`). `ATLAS_EXPORT_SOURCE_URL` is a link to the atlas pipeline; use it only in reports.
+Inputs: `ATLAS_EXPORT_PREFIX` (`private` or `public`), `ATLAS_EXPORT_VERSION`, `ATLAS_EXPORT_SOURCE_URL` (ADR 0006 §4, `docs/ci-fragment.md`). `ATLAS_EXPORT_SOURCE_URL` is a link to the atlas pipeline; use it only in reports.
 
 1. **Choose the version.**
    - Triggered by the atlas: `ATLAS_EXPORT_VERSION`. `ATLAS_EXPORT_PREFIX` MUST equal the `export` of your lock, else exit 2 (**contract decision**: a repo reads one export only, section 6).
@@ -57,7 +57,7 @@ Operations (names are indicative; the rules are the contract):
 - `fetch`: section 1. Writes only the generated folder.
 - `check`: section 4. Writes only the report.
 - `bump [version]`: takes the given version, or reads `<prefix>/latest.json` to find the newest one (its only use), then fetches and verifies that version through its `export.json` (section 1), then rewrites `export`, `format`, `format_version`, `version`, `archive_sha256`, `built_at`, `schemas_digest`. It MUST NOT touch `citations`, and refuses a version of another `atlas`. It refuses to lower `version` (compare `(date, N)` numerically) unless asked to roll back.
-- `bump --rebaseline <version>`: once, to move a lock to a new MAJOR (a version 1 lock to contract 2): `bump`, then sets `lock_format` and `atlas`, renames each citation key to its new form and rewrites every record from the new export, as `ack` would, with no review item. Allowed only in a merge request that states the move and links the atlas's comparison report, which shows that the entities changed only as the new MAJOR says (ADR 0014 §6).
+- `bump --rebaseline <version>`: once, to move a lock to a new MAJOR (a version 1 lock to contract 2): `bump`, then sets `lock_format` and `atlas`, renames each citation key to its new form and rewrites every record from the new export, as `ack` would, with no review item. Allowed only in a merge request that states the move and links the atlas's comparison report, which shows that the entities changed only as the new MAJOR says (ADR 0011 §6).
 - `ack <id>...`: after a human or an agent re-read the text citing each ID against the current export, writes that ID's record from the export in the folder: current `content_hash`, `status`, `lifecycle`, and `reviewed_version` = the lock's `version`. It MUST name IDs; an "acknowledge everything" form is allowed only as `init`, on a repo with no `citations` yet. If a citation was rewritten from an alias to its new ID, `ack` the new ID; `prune` removes the old key.
 - `prune`: removes records no longer cited.
 
@@ -117,7 +117,7 @@ LINT = (?<![A-Za-z0-9_:/-])(?:P|atlas):(?=[A-Za-z0-9])
 - **Malformed citation** (**contract decision**): every `LINT` match that is not a `CITE` match (`P:Tool/x`, `P:tool/`, `P:unknown-type/x`, `P:tool/x#url`, and any bare `atlas:tool/x` of contract 1) is an error, exit 1, with file and line. Rejected: skipping them, because a typo would silently remove a check. `P:<id>` (placeholder, `<` is not alphanumeric) is not a match. A citation of another atlas (`other-atlas:tool/x`) is not a match either: this repo checks the atlas of its lock only (section 6).
 - **Writing the syntax without a citation** (documentation, this file): break the prefix, in Markdown `P\:tool/x`, in HTML `P&#58;tool/x`. Code spans and fences are scanned like any text.
 - **No field targets** (**contract decision**): `P:tool/x#url` is malformed. A hash exists per entity (EF §6), so the check works per entity, and a field citation would promise a precision the export does not have. Rejected: `#field` with a field-level hash.
-- **What a consumer renders.** The citation is a reference for the drift check. Rendered facts come from the export in the generated folder at build time (ADR 0013 §3), never retyped in the narrative. A consumer may hide the marker, show it as a link, or leave it in the text.
+- **What a consumer renders.** The citation is a reference for the drift check. Rendered facts come from the export in the generated folder at build time, never retyped in the narrative. A consumer may hide the marker, show it as a link, or leave it in the text.
 - **Scanned files** (**contract decision**): `*.md`, `*.html`, `*.htm`, `*.txt` of the repo, except the generated folder, `atlas.lock`, the drift report, `.git` and dependency folders. A repo may add extensions, never remove these.
 
 ## 4. Drift check
@@ -179,8 +179,8 @@ The most severe outcome of an ID decides its exit code; the report lists every o
 
 - **Triggered with `ATLAS_EXPORT_VERSION`** (preview run): `fetch` that version, `check` against the committed lock, publish the report. It MUST NOT commit, `bump` or `ack`, and MUST NOT deliver (**contract decision**: delivery only ever comes from the version pinned in the lock, so what runs in production is what was reviewed). The result is the warning of exit 3, or red on 1/2; a person or a bot then runs `bump`, reviews, runs `ack`, and merges.
 - **On its own** (merge request, default branch, tag, schedule): `fetch` the lock's version, `check`, then build and deliver. Merge request pipelines use plain `check`; default branch and tags use `check --strict`.
-- Failure of the consumer pipeline never affects the atlas (`ci/PIPELINE.md`, failure modes).
-- Credentials: the read-only role of the consumer's own prefix (`private/` for a consumer of the private export, `public/` for one of the public export), assumed through GitLab OIDC. A consumer cannot read the other prefix. Because `check` runs on merge requests and tags, the role must trust those refs, not the default branch alone; the trust of each role is in `ci/PIPELINE.md`.
+- Failure of the consumer pipeline never affects the atlas (the trigger jobs allow failure, `docs/ci-fragment.md`).
+- Credentials: the read-only role of the consumer's own prefix (`private/` for a consumer of the private export, `public/` for one of the public export), assumed through GitLab OIDC. A consumer cannot read the other prefix. Because `check` runs on merge requests and tags, the role must trust those refs, not the default branch alone; the trust of each role is in `docs/ci-fragment.md`.
 
 ## 6. Private versus public
 

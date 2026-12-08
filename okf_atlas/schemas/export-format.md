@@ -12,7 +12,7 @@ Each build writes one version `YYYY.MM.DD.N` of two exports:
 private/<version>/atlas-private.tar.gz   private consumers and agents
 private/<version>/export.json            descriptor of that version, immutable
 private/latest.json                      copy of the newest version's export.json
-public/<version>/atlas-public.tar.gz     the PM/PO site (ADR 0013)
+public/<version>/atlas-public.tar.gz     public consumers, such as a site
 public/<version>/export.json
 public/latest.json
 ```
@@ -74,7 +74,7 @@ atlas-private.tar.gz                      atlas-public.tar.gz
 }
 ```
 
-`atlas` is the `name` of the atlas configuration (`atlas.json`) of the atlas that built the export, for example `example-atlas`; consumers use it as the prefix of their citations (`consumer-contract.md` §3). `okf_version` is read from `atlas/index.md`. `schemas_digest` changes whenever a `schemas/*.schema.json` file or the schema overlay `schemas/overlay.json` changes (the overlay since 2026-12-08, ADR 0015 step 3); compare it for equality only. `built_at` is passed to the build (`--built-at`), by default `<version date>T00:00:00Z`.
+`atlas` is the `name` of the atlas configuration (`atlas.json`) of the atlas that built the export, for example `example-atlas`; consumers use it as the prefix of their citations (`consumer-contract.md` §3). `okf_version` is read from `atlas/index.md`. `schemas_digest` changes whenever a `schemas/*.schema.json` file or the schema overlay `schemas/overlay.json` changes (the overlay since 2026-12-08, ADR 0001, decision 8); compare it for equality only. `built_at` is passed to the build (`--built-at`), by default `<version date>T00:00:00Z`.
 
 ## 3. Entity records
 
@@ -129,7 +129,7 @@ Public record of the same entity (complete):
 
 Examples: `tool/example-tracker`, `deployment/example-tracker-prod`, `repo/example-group/tools/fleetboard`. An ID is never reused, and a decommissioned entity keeps its record (ADR 0002 §5).
 
-**Aliases.** `aliases` holds former IDs of the entity (written when its file moved, ADR 0002 §5) and other names: display names (`ExampleDash`) or row IDs from migrated inventories (`EXN-001`, ADR 0011). Only an alias that matches the ID grammar above is a former ID; only such an alias can be the target of an `atlas:<id>` citation, and so only such an alias can be resolved to the current ID by a drift check (`consumer-contract.md`). The other aliases are names for search and display. The build does not classify them; a consumer applies the grammar.
+**Aliases.** `aliases` holds former IDs of the entity (written when its file moved, ADR 0002 §5) and other names: display names (`ExampleDash`) or row IDs from migrated inventories (`EXN-001`). Only an alias that matches the ID grammar above is a former ID; only such an alias can be the target of an `atlas:<id>` citation, and so only such an alias can be resolved to the current ID by a drift check (`consumer-contract.md`). The other aliases are names for search and display. The build does not classify them; a consumer applies the grammar.
 
 **Timestamps.** `stale_after`, and `verified_at` in the public export, are RFC 3339 date-times with seconds and an explicit offset (`2027-02-11T15:00:00+01:00`, or `Z`; optional fraction). Parse them as instants and compare instants, never strings: the offset varies. They are carried as the exact string written in the entity; the build fails if either is not of this form. Other dates (`decommissioned_on`, `last_activity`, `sources[].last_modified`) are carried as written and checked by the schema validation only.
 
@@ -214,7 +214,7 @@ Reproduce with `printf '%s' '<the line above>' | shasum -a 256` in a UTF-8 shell
 
 The same `atlas/`, `schemas/`, `index/`, `--version` and `--built-at` give byte-identical archives with the same toolchain: members sorted by path, regular files only (no directory entries), PAX format, mtime 0, uid and gid 0, empty owner names, mode 0644; gzip level 9 with no file name and mtime 0. The wall clock is never read. A different Python or zlib may compress differently: `archive_sha256` can then change while every `content_hash` stays the same. This does not affect consumers: a published version is never rebuilt, and its `export.json` carries the checksum of the archive actually published.
 
-Publication order (`ci/publish.yml`): both archives, then both `<version>/export.json`, then both `latest.json`; archives and descriptors are written only if the key does not exist yet. A descriptor therefore never points to a missing archive, and `latest.json` never to a missing descriptor.
+Publication order (the publish job of `docs/ci-fragment.md`): both archives, then both `<version>/export.json`, then both `latest.json`; archives and descriptors are written only if the key does not exist yet. A descriptor therefore never points to a missing archive, and `latest.json` never to a missing descriptor.
 
 ## 8. Versioning of the format
 
@@ -224,7 +224,7 @@ Publication order (`ci/publish.yml`): both archives, then both `<version>/export
 - **MAJOR** rises for anything else: a removed or renamed key or file, a changed meaning, a changed archive layout, any change to the `content_hash` steps (every hash would move at once). Consumers must refuse a MAJOR they do not know and keep their pinned version.
 - A schema change (a new field, a field made publishable) is not a format change: it shows in `schemas_digest`, and in the public export only once a field is marked `publishable: true`.
 
-**History.** Format 1 (another format id, 2026-11-13 to 2026-12-08) had no `atlas` key, and `repo` records carried `gitlab_id`. Format 2.0 (ADR 0014): format id `okf-atlas-export`, which names no atlas; the `atlas` key in descriptors and manifests; `repo` records carry `forge` (a key of the atlas's forge table, public) and `forge_id` (the project ID on that forge, private) instead of `gitlab_id`, so every `repo` hash changed once.
+**History.** Format 1 (another format id, 2026-11-13 to 2026-12-08) had no `atlas` key, and `repo` records carried `gitlab_id`. Format 2.0 (ADR 0011): format id `okf-atlas-export`, which names no atlas; the `atlas` key in descriptors and manifests; `repo` records carry `forge` (a key of the atlas's forge table, public) and `forge_id` (the project ID on that forge, private) instead of `gitlab_id`, so every `repo` hash changed once.
 
 ## 9. What is not in the public export, and why
 
