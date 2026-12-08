@@ -1,0 +1,9 @@
+{
+  "$comment": "Fictional: account names that are not persons.",
+  "names": [
+    {
+      "name": "example-bot",
+      "reason": "fictional service account"
+    }
+  ]
+}

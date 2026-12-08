@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: alert",
+  "description": "An alarm, monitor or alert script, with an ID a runbook can cite (ADR 0003 §1, Context). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "watches",
+    "alert_source",
+    "name_pattern",
+    "severity",
+    "has_action"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always alert for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "alert"
+    },
+    "watches": {
+      "description": "What the alert watches: the bare ID of a deployment, a service or a tool (ADR 0003 §3, §5, amendment 7).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^(?:(?:deployment|service|tool)/[a-z0-9-]+)$",
+      "x-relation": [
+        "deployment",
+        "service",
+        "tool"
+      ]
+    },
+    "alert_source": {
+      "description": "Source system of the alert (ADR 0003 §4, amendment 3, amendment of 2026-11-14 item 2). grafana: a Grafana alert rule.",
+      "publishable": false,
+      "type": "string",
+      "enum": [
+        "cloudwatch",
+        "uptime-kuma",
+        "sentry",
+        "elastic",
+        "script",
+        "grafana",
+        "unknown"
+      ]
+    },
+    "name_pattern": {
+      "description": "Name pattern of the alert (ADR 0003 §3).",
+      "publishable": false,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "severity": {
+      "description": "Severity (ADR 0003 §4, amendment 3).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "critical",
+        "major",
+        "minor",
+        "unknown"
+      ]
+    },
+    "has_action": {
+      "description": "Whether the alert actually reaches a person or a channel, whatever the path (ADR 0003 §3, Context, amendment of 2026-11-14 item 5). true only when someone or a channel is reached; an action that points to a topic with no subscriber is false. An alarm that notifies nobody is still an alert entity, with has_action: false.",
+      "publishable": false,
+      "type": "boolean"
+    },
+    "condition": {
+      "description": "Condition; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "channels": {
+      "description": "Channels; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "deployed_by": {
+      "description": "What deploys the alert; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": []
+}

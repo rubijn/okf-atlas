@@ -1,0 +1,25 @@
+{
+  "description": "Fictional vendors of the example atlas.",
+  "values": [
+    {
+      "code": "aws",
+      "label": "Amazon Web Services"
+    },
+    {
+      "code": "example-vendor-carrier",
+      "label": "Example Carrier"
+    },
+    {
+      "code": "example-vendor-cloud",
+      "label": "Example Cloud"
+    },
+    {
+      "code": "example-vendor-dpi",
+      "label": "Example DPI Ltd."
+    },
+    {
+      "code": "example-vendor-tracker",
+      "label": "Example Tracker Inc."
+    }
+  ]
+}

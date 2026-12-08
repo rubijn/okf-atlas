@@ -1,0 +1,6 @@
+{
+  "$comment": "Fictional: repo.kind deduced from the group.",
+  "groups": {
+    "example-group/infra": "iac"
+  }
+}

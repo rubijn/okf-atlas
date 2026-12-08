@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: hosting-site",
+  "description": "Any place where things run outside an AWS account (ADR 0003 §1, §6). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "provider",
+    "operator"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always hosting-site for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "hosting-site"
+    },
+    "provider": {
+      "description": "Provider of the site (ADR 0003 §4, amendment 3, amendment of 2026-11-14 item 2). partner: a partner's or carrier's network or premises.",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "ovh",
+        "soyoustart",
+        "on-prem",
+        "lab",
+        "saas",
+        "partner",
+        "unknown"
+      ]
+    },
+    "operator": {
+      "description": "Who operates the site: a team, a vendor or a partner, free text (ADR 0003 §3, amendment 10). Required: when no source says who operates it, write the literal unknown and list operator in unconfirmed (ADR 0003 amendment of 2026-11-14 item 3).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "location": {
+      "description": "Location; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "access_path": {
+      "description": "Access path; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "hosts": {
+      "description": "Hosts; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "contract_ref": {
+      "description": "Contract reference; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "orphan-no-child",
+      "severity": "warning",
+      "fields": [
+        "lifecycle"
+      ],
+      "inbound": [
+        "deployment.site",
+        "service.connects"
+      ],
+      "exempt": {
+        "lifecycle": [
+          "decommissioned"
+        ]
+      },
+      "source": "ADR 0009 §5 (orphans); ADR 0003 §5",
+      "description": "Something is on the site: a deployment names it in site or a network-link service in connects. Reported when nothing does and the site is not decommissioned."
+    }
+  ]
+}

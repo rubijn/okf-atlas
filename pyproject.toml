@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "okf-atlas"
+dynamic = ["version"]
+description = "Tooling for technical atlases: Markdown knowledge bases in the Open Knowledge Format (OKF)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []   # Python standard library only
+
+[project.scripts]
+atlas = "okf_atlas.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "okf_atlas.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["okf_atlas*"]
+
+[tool.setuptools.package-data]
+"okf_atlas" = ["schemas/*.json", "schemas/*.md", "schemas/examples/*.md", "collect/*/fields.json", "**/*.md"]

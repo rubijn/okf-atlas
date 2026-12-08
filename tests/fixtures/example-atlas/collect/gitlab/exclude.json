@@ -1,0 +1,9 @@
+{
+  "$comment": "Fictional: GitLab projects the collector never collects.",
+  "projects": [
+    {
+      "gitlab_id": 9999,
+      "reason": "fictional excluded project"
+    }
+  ]
+}

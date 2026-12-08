@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: product",
+  "description": "A product (ADR 0003 §1). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "description": "Always product for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "product"
+    },
+    "customers": {
+      "description": "Customers, as customer vocabulary codes (ICAO) (ADR 0003 §3, §7).",
+      "publishable": false,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-vocab": "customers"
+    },
+    "criticality": {
+      "description": "How critical the product is (ADR 0003 §3, amendment 10).",
+      "publishable": false,
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "impact": {
+      "description": "What happens when the product is down, free text, one sentence (ADR 0003 §3, amendment 10).",
+      "publishable": false,
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "orphan-no-child",
+      "severity": "warning",
+      "fields": [
+        "lifecycle"
+      ],
+      "inbound": [
+        "service.product",
+        "repo.part_of"
+      ],
+      "exempt": {
+        "lifecycle": [
+          "decommissioned"
+        ]
+      },
+      "source": "ADR 0009 §5 (orphans); ADR 0003 §5",
+      "description": "Something belongs to the product: a service names it in product or a repo in part_of. Reported when nothing does and the product is not decommissioned."
+    }
+  ]
+}

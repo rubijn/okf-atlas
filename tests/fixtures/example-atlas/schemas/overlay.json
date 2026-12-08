@@ -1,0 +1,8 @@
+{
+  "overlay": 1,
+  "enum": {
+    "tool.origin": [
+      "example-origin"
+    ]
+  }
+}

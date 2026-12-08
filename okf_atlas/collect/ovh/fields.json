@@ -1,0 +1,14 @@
+{
+  "$comment": "Fields the OVH collector owns (ADR 0007 decision 4). Format: collect/lib/fields.py. Source: the OVH and SoYouStart APIs, GET only. Everything not listed is hand-written. No deployment: the API does not show what runs on a server.",
+  "collector": "ovh",
+  "actor": "process:collect-ovh",
+  "source_prefix": "ovh:",
+  "types": {
+    "hosting-site": {
+      "$comment": "natural key provider + hosts: one entity per dedicated server, hosts = the server service name from dedicated/server (a single string; a hand-written one-item list matches it). provider is ovh or soyoustart by the API endpoint used; location = datacenter of dedicated/server/{serviceName}. The slug must not be built from the host name (IDs are publishable, ADR 0005): the collector needs a non-host name, or an admin-maintained mapping. operator, title and description are seeded at creation only. Not collected: access_path, contract_ref.",
+      "natural_key": ["provider", "hosts"],
+      "collected": ["provider", "hosts", "location"],
+      "initial": ["title", "description", "lifecycle", "owner", "operator"]
+    }
+  }
+}

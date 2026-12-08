@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: cloud-account",
+  "description": "A cloud account; its slug is the account name (ADR 0003 §1, ADR 0002 §4). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "provider",
+    "account_id",
+    "account_name",
+    "environment"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always cloud-account for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "cloud-account"
+    },
+    "provider": {
+      "description": "Cloud provider (ADR 0003 §3, amendments 3 and 10).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "aws",
+        "ovh",
+        "unknown"
+      ]
+    },
+    "account_id": {
+      "description": "12-digit AWS account ID, always a quoted string; natural key (ADR 0003 §3, ADR 0007 §3, ADR 0009 §5).",
+      "publishable": false,
+      "type": "string",
+      "pattern": "^[0-9]{12}$"
+    },
+    "account_name": {
+      "description": "Account name, used as the entity slug (ADR 0003 §3, ADR 0002 §4).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "environment": {
+      "description": "What the account is; set independently of its deployments' environment (ADR 0003 §4, amendments 3 and 5).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "prod",
+        "preprod",
+        "staging",
+        "dev",
+        "lab",
+        "unknown"
+      ]
+    },
+    "client": {
+      "description": "Client, as a customer vocabulary code (ADR 0003 §3, §7).",
+      "publishable": false,
+      "type": "string",
+      "x-vocab": "customers"
+    },
+    "regions": {
+      "description": "Regions (ADR 0003 §3).",
+      "publishable": true,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sso_profile": {
+      "description": "SSO profile (ADR 0003 §3; format not defined).",
+      "publishable": false,
+      "type": "string"
+    },
+    "permission_sets": {
+      "description": "Permission sets (ADR 0003 §3).",
+      "publishable": false,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "natural-key-unique",
+      "severity": "error",
+      "fields": [
+        "account_id"
+      ],
+      "source": "ADR 0009 §5",
+      "description": "No two cloud-account entities share an account_id."
+    },
+    {
+      "id": "orphan-no-child",
+      "severity": "warning",
+      "fields": [
+        "lifecycle"
+      ],
+      "inbound": [
+        "deployment.account",
+        "service.connects"
+      ],
+      "exempt": {
+        "lifecycle": [
+          "decommissioned"
+        ]
+      },
+      "source": "ADR 0009 §5 (orphans); ADR 0003 §5",
+      "description": "Something is in the account: a deployment names it in account or a network-link service in connects. Reported when nothing does and the account is not decommissioned."
+    }
+  ]
+}

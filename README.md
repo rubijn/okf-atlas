@@ -13,7 +13,33 @@ Each atlas is a separate repository, configured by its own `atlas.json`. This re
 
 ## Status
 
-Being extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Until then, this repository holds the guards below and the code arrives by pull request.
+The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the engine's own decision records (`docs/adr/`), a neutral rewrite of the tool READMEs and a documented CI fragment, the GitHub collector and the Claude plugin `atlas`.
+
+## Use
+
+```bash
+pip install git+https://github.com/rubijn/okf-atlas@<tag>   # Python 3.10 or later, no dependency
+
+atlas validate                 # the entities against the schemas
+atlas index --check            # index/ and the index.md files are up to date
+atlas scan                     # secrets, vault links, local paths, personal e-mails
+atlas exports --version 2026.12.01.1 --out exports
+atlas stale --dry-run          # the stale entities, by type
+atlas collect gitlab --dry-run # a collector (an admin's workstation, never CI)
+```
+
+The atlas is the folder that holds `atlas.json`: `--root DIR`, else `$OKF_ATLAS_ROOT`, else the working directory or one of its parents.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `okf_atlas/ci/` | validator, secret scan, value guard, index, exports, stale issues, next version |
+| `okf_atlas/collect/` | the collector library and the GitLab, AWS and OVH collectors, with their `fields.json` |
+| `okf_atlas/schemas/` | the shared contract: the type schemas, `export-format.md`, `consumer-contract.md`, the writing guide, the log format and fictional examples |
+| `tests/` | the tests, on the fictional atlas of `tests/fixtures/example-atlas/` |
+
+An atlas keeps only what is its own: `atlas/`, `index/`, `atlas.json`, `schemas/overlay.json` (its enum values), `schemas/vocab/`, `schemas/stale-thresholds.json` and its collector tables in `collect/<collector>/` (exclusions, neutral names, kinds by group).
 
 ## Company literals
 
@@ -33,6 +59,6 @@ Three guards, none of which stores the forbidden values in this repository:
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests       # tests
+python3 -m unittest discover -s tests -t .  # tests
 python3 tools/literal_scan.py --file <list> # the literal scan, by hand
 ```
