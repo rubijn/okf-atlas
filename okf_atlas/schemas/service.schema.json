@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: service",
+  "description": "A service of a product; network links are services of kind network-link (ADR 0003 §1, §7). Its repositories point to it with repo.part_of; it does not list them (relations are stored on the child side, ADR 0003 §5). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "product",
+    "kind"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always service for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "service"
+    },
+    "product": {
+      "description": "Product the service belongs to, as a bare entity ID (ADR 0003 §3, §5).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^product/[a-z0-9-]+$",
+      "x-relation": [
+        "product"
+      ]
+    },
+    "kind": {
+      "description": "Kind of service (ADR 0003 §4, amendment 3).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "api",
+        "worker",
+        "datastore",
+        "pipeline",
+        "network-link",
+        "vendor-appliance",
+        "unknown"
+      ]
+    },
+    "depends_on": {
+      "description": "Services and tools the service depends on, as bare entity IDs (ADR 0003 §3, amendment 7).",
+      "publishable": false,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:(?:service|tool)/[a-z0-9-]+)$"
+      },
+      "x-relation": [
+        "service",
+        "tool"
+      ]
+    },
+    "vendor": {
+      "description": "Vendor, as a vendor vocabulary code (ADR 0003 §3, §7).",
+      "publishable": true,
+      "type": "string",
+      "x-vocab": "vendors"
+    },
+    "connects": {
+      "description": "Sites or accounts a network-link service joins, as bare entity IDs (ADR 0003 §7).",
+      "publishable": false,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:hosting-site|cloud-account)/[a-z0-9-]+$"
+      },
+      "x-relation": [
+        "hosting-site",
+        "cloud-account"
+      ]
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "orphan-no-child",
+      "severity": "warning",
+      "fields": [
+        "kind",
+        "lifecycle"
+      ],
+      "inbound": [
+        "deployment.of"
+      ],
+      "exempt": {
+        "kind": [
+          "network-link"
+        ],
+        "lifecycle": [
+          "decommissioned"
+        ]
+      },
+      "source": "ADR 0009 §5 (orphans); ADR 0003 §5, amendment 8",
+      "description": "The service runs somewhere: a deployment names it in of. Reported when none does, unless the service is decommissioned or a network-link (located by connects, not deployed). A vendor-appliance service has a deployment like any other (ADR 0003 amendment 8). Repos and alerts pointing to the service do not count: they do not say where it runs."
+    }
+  ]
+}

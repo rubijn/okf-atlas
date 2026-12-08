@@ -1,0 +1,9 @@
+{"target":"cloud-account/example-ground-dr","field":"connects","source":"service/example-dx-link-eu"}
+{"target":"cloud-account/example-ground-prod","field":"connects","source":"service/example-dx-link-eu"}
+{"target":"hosting-site/example-partner-site","field":"connects","source":"service/example-dx-link-eu"}
+{"target":"product/fleetboard-suite","field":"part_of","source":"repo/example-group/tools/fleetboard"}
+{"target":"product/fleetboard-suite","field":"product","source":"service/example-dpi-appliance"}
+{"target":"product/fleetboard-suite","field":"product","source":"service/example-dx-link-eu"}
+{"target":"product/fleetboard-suite","field":"product","source":"service/example-edge-gateway"}
+{"target":"service/example-dx-link-eu","field":"depends_on","source":"service/example-dpi-appliance"}
+{"target":"service/example-edge-gateway","field":"depends_on","source":"service/example-dx-link-eu"}

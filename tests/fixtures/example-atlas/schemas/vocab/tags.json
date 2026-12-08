@@ -1,0 +1,33 @@
+{
+  "description": "Fictional tags of the example atlas.",
+  "values": [
+    {
+      "code": "example-tag-appliance",
+      "label": "Appliance"
+    },
+    {
+      "code": "example-tag-fleet",
+      "label": "Fleet"
+    },
+    {
+      "code": "example-tag-network",
+      "label": "Network"
+    },
+    {
+      "code": "example-tag-tracking",
+      "label": "Tracking"
+    },
+    {
+      "code": "fleet",
+      "label": "Fleet"
+    },
+    {
+      "code": "network",
+      "label": "Network"
+    },
+    {
+      "code": "shared",
+      "label": "Shared"
+    }
+  ]
+}

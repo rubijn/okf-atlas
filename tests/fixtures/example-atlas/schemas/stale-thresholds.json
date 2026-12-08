@@ -1,0 +1,13 @@
+{
+  "$comment": "Stale thresholds, in days, per entity type (ADR 0008 section 1). stale_after = newest verified[].at + the threshold of the entity's type (ADR 0004). Read by ci/lib/stale.py, which collectors, ci/validate.py and ci/stale_issues.py share. Changing a value does not move existing stale_after dates until the entity is next verified.",
+  "thresholds": {
+    "alert": 90,
+    "cloud-account": 180,
+    "deployment": 90,
+    "hosting-site": 180,
+    "product": 365,
+    "repo": 180,
+    "service": 180,
+    "tool": 365
+  }
+}

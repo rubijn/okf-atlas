@@ -1,0 +1,448 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: common fields",
+  "description": "Fields shared by every atlas entity (ADR 0003 §2 and amendments of 2026-11-13; ADR 0004 provenance and freshness). Not used alone: each type schema references it.",
+  "$comment": "Subset of JSON Schema draft 2020-12 used by the atlas schemas, so that ci/validate.py (Python standard library, ADR 0009) can implement it by hand: $schema, $comment, title, description (annotations); type (a name or a list of names among string, integer, boolean, array, object); enum; const; pattern (Python re syntax compatible with ECMA 262; matched with search semantics, so patterns are anchored explicitly with ^ and $); required; properties (at the root, and in an object used as an array item); items (a single schema, applied to every element); minItems and maxItems (integers, inclusive bounds on an array's length); uniqueItems (only true: no two items of the array are equal); and unevaluatedProperties: false, which closes an object: its keys must be in the properties of that same object schema. At the root of a type schema, $ref to common.schema.json is the only composition: there, unevaluatedProperties: false means the entity's keys must be in common.schema.json properties or the type schema's properties. Nested objects use no $ref, so for them it means the keys must be in their own properties. Validators convert YAML date and datetime values to ISO 8601 strings (isoformat()) before checking, and never treat a boolean as an integer. Custom annotations, ignored by standard validators: x-vocab (string: stem of schemas/vocab/<stem>.json; the value, or each item of an array value, must be one of its codes; a required field also accepts unknown); x-relation (list of entity types, or \"*\" when the ADRs do not settle the target types: the value, or each item of an array value, is a bare entity ID that must exist and, unless \"*\", have one of those types); x-rules (list of {id, severity, fields, source, description}: cross-field and cross-entity checks the subset cannot express; the rules that apply to an entity are those of common.schema.json plus those of its type schema; the orphan rules orphan-no-parent and orphan-no-child also take inbound, a list of <type>.<field> relations that point to the entity, and exempt, an object mapping a field of fields to the values that exempt an entity from the rule). publishable (boolean, on every top-level property: true if the public export may carry the field, ADR 0005; an unmarked property is an error); x-public-derived (list of {name, from, description}: fields the public export computes from non-publishable ones).",
+  "type": "object",
+  "required": [
+    "type",
+    "title",
+    "description",
+    "status",
+    "lifecycle",
+    "owner",
+    "verified",
+    "sources",
+    "stale_after"
+  ],
+  "properties": {
+    "type": {
+      "description": "Entity type, one of the eight types; equals the entity's folder (ADR 0003 §1, ADR 0002 §3).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "product",
+        "service",
+        "repo",
+        "tool",
+        "cloud-account",
+        "hosting-site",
+        "deployment",
+        "alert"
+      ]
+    },
+    "title": {
+      "description": "Display name (ADR 0003 §2).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "description": {
+      "description": "One sentence, reused in indexes; no line break (ADR 0003 §2, OKF §4.1).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "tags": {
+      "description": "Tags, as codes of the closed vocabulary (ADR 0003 §2, §7).",
+      "publishable": true,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-vocab": "tags"
+    },
+    "status": {
+      "description": "OKF v0.2 §5.4 status of the file, computed: deprecated if and only if lifecycle is decommissioned; otherwise stable when verified holds a human: or process:collect- actor and unconfirmed is absent or empty; draft otherwise (ADR 0003 amendments of 2026-11-13).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "draft",
+        "stable",
+        "deprecated"
+      ]
+    },
+    "lifecycle": {
+      "description": "Lifecycle of the thing described (ADR 0003 §2, amendment 3).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "active",
+        "development",
+        "poc",
+        "legacy",
+        "decommissioned",
+        "unknown"
+      ]
+    },
+    "decommissioned_on": {
+      "description": "Date of decommissioning, YYYY-MM-DD; set when lifecycle is decommissioned (ADR 0003 §2).",
+      "publishable": false,
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "owner": {
+      "description": "Owning team or vendor, never a person; unknown allowed (ADR 0003 §2).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "aliases": {
+      "description": "Former IDs and other names (ADR 0003 §2, ADR 0002 §5).",
+      "publishable": true,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "on_call": {
+      "description": "In on-call scope (ADR 0003 §2).",
+      "publishable": false,
+      "type": "boolean"
+    },
+    "regulatory": {
+      "description": "Carries a regulatory obligation (ADR 0003 §2).",
+      "publishable": false,
+      "type": "boolean"
+    },
+    "unconfirmed": {
+      "description": "Names of fields whose value is not yet confirmed (ADR 0003 §2, ADR 0004 §5).",
+      "publishable": true,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z_]*$"
+      }
+    },
+    "verified": {
+      "description": "Verification events, one to three, newest first; the newest at is the verification date (ADR 0004 §1-2, OKF §5.2).",
+      "publishable": false,
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "by",
+          "at"
+        ],
+        "properties": {
+          "by": {
+            "description": "Actor: human:<role>, process:collect-<collector>, process:migrate-<source> or <agent>/<model> (ADR 0004 amendment 2026-11-13, OKF §7).",
+            "type": "string",
+            "pattern": "^(human:[a-z][a-z0-9-]*|process:(collect|migrate)-[a-z0-9][a-z0-9-]*|[a-z][a-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9._-]*)$"
+          },
+          "at": {
+            "description": "ISO 8601 timestamp with explicit UTC offset (ADR 0004, OKF §5).",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "sources": {
+      "description": "Where the facts come from, at least one entry (ADR 0004 §3, OKF §5.1).",
+      "publishable": false,
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "resource"
+        ],
+        "properties": {
+          "resource": {
+            "description": "Source locator with a prefix: aws:<account-name>/<region>[:<api-call>] (collectors always write the call; it may be missing on a migrated entity until its first collection), gl:<project-path>[:<file>], ovh:<api-call>, user:<YYYY-MM-DD>, doc:<url-or-title> (ADR 0004 §3 and amendment of 2026-11-13).",
+            "type": "string",
+            "pattern": "^(aws:[a-z0-9][a-z0-9_-]*/[a-z0-9-]+(:\\S[^\\r\\n]*)?|gl:[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*(:\\S+)?|ovh:\\S[^\\r\\n]*|user:[0-9]{4}-[0-9]{2}-[0-9]{2}|doc:\\S[^\\r\\n]*)$"
+          },
+          "id": {
+            "description": "Short lowercase key with hyphens, joined to body footnote labels (OKF §5.1, entity writing guide §2.5).",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "title": {
+            "description": "Human-readable label of the source (OKF §5.1).",
+            "type": "string",
+            "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+          },
+          "author": {
+            "description": "Who or what produced the source (OKF §5.1); free text, the atlas does not constrain it.",
+            "type": "string",
+            "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+          },
+          "last_modified": {
+            "description": "When the source itself last changed, ISO 8601 with explicit UTC offset (OKF §5.1).",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "stale_after": {
+      "description": "Instant from which the entity must be re-verified: newest verified at plus the type threshold at most (ADR 0004 §4, ADR 0008 §1, OKF §5.5).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "generated": {
+      "description": "What wrote or substantially rewrote the file, when a collector, script or agent did; never set by hand editing (ADR 0004 amendment 2026-11-13 item 3, OKF §5.2).",
+      "publishable": false,
+      "type": "object",
+      "required": [
+        "by",
+        "at"
+      ],
+      "properties": {
+        "by": {
+          "description": "Actor: human:<role>, process:collect-<collector>, process:migrate-<source> or <agent>/<model> (ADR 0004 amendment 2026-11-13, OKF §7).",
+          "type": "string",
+          "pattern": "^(human:[a-z][a-z0-9-]*|process:(collect|migrate)-[a-z0-9][a-z0-9-]*|[a-z][a-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9._-]*)$"
+        },
+        "at": {
+          "description": "ISO 8601 timestamp with explicit UTC offset (ADR 0004, OKF §5).",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "x-public-derived": [
+    {
+      "name": "verified_at",
+      "from": "verified[0].at",
+      "description": "Date of the latest verification, the only part of verified that the public export carries (ADR 0005 §4)."
+    }
+  ],
+  "x-rules": [
+    {
+      "id": "type-matches-folder",
+      "severity": "error",
+      "fields": [
+        "type"
+      ],
+      "source": "ADR 0002 §3-4",
+      "description": "The type value equals the entity's folder under atlas/ (the first segment of its ID)."
+    },
+    {
+      "id": "status-deprecated-iff-decommissioned",
+      "severity": "error",
+      "fields": [
+        "status",
+        "lifecycle"
+      ],
+      "source": "ADR 0003 amendment 1",
+      "description": "status is deprecated if and only if lifecycle is decommissioned."
+    },
+    {
+      "id": "decommissioned-on-when-decommissioned",
+      "severity": "error",
+      "fields": [
+        "decommissioned_on",
+        "lifecycle"
+      ],
+      "source": "ADR 0003 §2",
+      "description": "decommissioned_on is set when lifecycle is decommissioned."
+    },
+    {
+      "id": "decommissioned-on-only-when-decommissioned",
+      "severity": "warning",
+      "fields": [
+        "decommissioned_on",
+        "lifecycle"
+      ],
+      "source": "ADR 0003 §2 (inferred)",
+      "description": "decommissioned_on is not set while lifecycle is something other than decommissioned."
+    },
+    {
+      "id": "unknown-listed-in-unconfirmed",
+      "severity": "error",
+      "fields": [
+        "unconfirmed"
+      ],
+      "source": "ADR 0003 amendment 3 and amendment of 2026-11-14, ADR 0004 §5",
+      "description": "Every top-level field whose value is the string unknown, or a list holding the item unknown, is listed in unconfirmed. Covers enums, owner and the free-text fields that accept unknown (hosting-site.operator, deployment.deployed_by: ADR 0003 amendment of 2026-11-14 item 3)."
+    },
+    {
+      "id": "unconfirmed-names-schema-field",
+      "severity": "error",
+      "fields": [
+        "unconfirmed"
+      ],
+      "source": "ADR 0003 §2 (inferred)",
+      "description": "Every item of unconfirmed is a property name of common.schema.json or of the entity's type schema."
+    },
+    {
+      "id": "owner-unknown-reported",
+      "severity": "warning",
+      "fields": [
+        "owner"
+      ],
+      "source": "ADR 0009 §5",
+      "description": "owner is unknown."
+    },
+    {
+      "id": "unconfirmed-non-empty-reported",
+      "severity": "warning",
+      "fields": [
+        "unconfirmed"
+      ],
+      "source": "ADR 0009 §5",
+      "description": "unconfirmed is not empty."
+    },
+    {
+      "id": "vocab-code-exists",
+      "severity": "error",
+      "fields": [
+        "*"
+      ],
+      "source": "ADR 0003 §7, amendment 3",
+      "description": "Each x-vocab value is a code of schemas/vocab/<stem>.json; unknown is accepted only for a required field."
+    },
+    {
+      "id": "relation-target-exists",
+      "severity": "error",
+      "fields": [
+        "*"
+      ],
+      "source": "ADR 0002 §6, ADR 0009 §5",
+      "description": "Each x-relation value is the ID of an existing entity file (atlas/<id>.md), not an alias."
+    },
+    {
+      "id": "relation-target-type",
+      "severity": "error",
+      "fields": [
+        "*"
+      ],
+      "source": "ADR 0003 §5",
+      "description": "Each x-relation value points to an entity whose type is in the property's x-relation list (skipped when it is \"*\"). Defence in depth: today every x-relation property also has a pattern that admits only the listed type prefixes, so a wrong type is first a schema-pattern error and this rule repeats it with the allowed types; it is the only check left if a pattern is relaxed or removed."
+    },
+    {
+      "id": "alias-no-collision",
+      "severity": "error",
+      "fields": [
+        "aliases"
+      ],
+      "source": "ADR 0009 §5",
+      "description": "No alias equals the entity's own ID, another entity's ID or another entity's alias, and no alias is repeated within the entity."
+    },
+    {
+      "id": "draft-until-trusted-verification",
+      "severity": "error",
+      "fields": [
+        "status",
+        "verified",
+        "unconfirmed",
+        "lifecycle"
+      ],
+      "source": "ADR 0003 amendment of 2026-11-13 (status: stable requires nothing left unconfirmed); ADR 0004 amendment 2026-11-13 item 4",
+      "description": "When lifecycle is not decommissioned, status is stable if and only if verified holds at least one trusted actor (human:<role> or process:collect-<collector>) and unconfirmed is absent or empty, and draft otherwise. Entries by process:migrate- or by an agent are not trusted. A collector-verified entity that still lists a field in unconfirmed is therefore draft. (deprecated and decommissioned: rule status-deprecated-iff-decommissioned.)"
+    },
+    {
+      "id": "timestamps-are-real-instants",
+      "severity": "error",
+      "fields": [
+        "*"
+      ],
+      "source": "ADR 0004 (context, OKF §5); entity writing guide §2.3",
+      "description": "Every value of a date or timestamp field is a real calendar date or instant (month 01-12, day valid for the month, hour 00-23, minute and second 00-59), which the pattern cannot check; so is the date in a user: source. The fields are read from the schemas: every property, nested ones included, whose pattern starts with ^[0-9]{4}-[0-9]{2}-[0-9]{2}. Today: verified[].at, generated.at, stale_after, sources[].last_modified, decommissioned_on and repo.last_activity."
+    },
+    {
+      "id": "verified-role-in-vocab",
+      "severity": "error",
+      "fields": [
+        "verified",
+        "generated"
+      ],
+      "source": "ADR 0004 amendment 2026-11-13 item 1",
+      "description": "The role in a human:<role> actor (verified[].by, generated.by) is a code of schemas/vocab/roles.json."
+    },
+    {
+      "id": "verified-newest-first",
+      "severity": "error",
+      "fields": [
+        "verified"
+      ],
+      "source": "ADR 0004 §2, §4",
+      "description": "verified[].at values are in non-increasing order, so verified[0].at is the newest; the verification date and the stale_after check read that entry."
+    },
+    {
+      "id": "stale-after-within-threshold",
+      "severity": "error",
+      "fields": [
+        "stale_after",
+        "verified",
+        "type"
+      ],
+      "source": "ADR 0004 §4 (the CI checks it); ADR 0008 §1",
+      "description": "stale_after is not later than verified[0].at plus the threshold of the entity's type: deployment and alert 90 days; repo, service, cloud-account and hosting-site 180 days; tool and product 365 days. The values are read from schemas/stale-thresholds.json once ADR 0008 creates it. Applies to decommissioned entities too."
+    },
+    {
+      "id": "stale-after-after-verification",
+      "severity": "warning",
+      "fields": [
+        "stale_after",
+        "verified"
+      ],
+      "source": "ADR 0004 §4 (inferred)",
+      "description": "stale_after is later than verified[0].at: an entity verified now is not already stale."
+    },
+    {
+      "id": "sources-resource-no-account-id",
+      "severity": "error",
+      "fields": [
+        "sources"
+      ],
+      "source": "ADR 0004 §3",
+      "description": "No sources[].resource contains a run of 12 digits (an AWS account ID), and an aws: resource names an account, not a personal profile."
+    },
+    {
+      "id": "sources-id-unique",
+      "severity": "error",
+      "fields": [
+        "sources"
+      ],
+      "source": "OKF §5.1 (id is a join key); entity writing guide §2.5",
+      "description": "sources[].id values are unique within the entity."
+    },
+    {
+      "id": "footnote-labels-match-source-ids",
+      "severity": "warning",
+      "fields": [
+        "sources"
+      ],
+      "source": "entity writing guide, facts with sources (convention, not an ADR rule)",
+      "description": "Every footnote label used in the body (the label of [^label] and of [^label]: ...) is the id of a sources entry."
+    },
+    {
+      "id": "generated-by-not-human",
+      "severity": "error",
+      "fields": [
+        "generated"
+      ],
+      "source": "ADR 0004 amendment 2026-11-13 items 2-3",
+      "description": "generated.by is never a human: actor; a person editing by hand does not set generated."
+    },
+    {
+      "id": "publishable-marked",
+      "severity": "error",
+      "fields": [
+        "*"
+      ],
+      "source": "ADR 0005 §2, Consequences",
+      "description": "Every top-level property of common.schema.json and of each type schema carries a boolean publishable marker; an unmarked field fails validation."
+    },
+    {
+      "id": "public-unconfirmed-filtered",
+      "severity": "error",
+      "fields": [
+        "unconfirmed"
+      ],
+      "source": "ADR 0005 amendment of 2026-11-13",
+      "description": "In the public export, unconfirmed lists only the names of fields that are themselves publishable."
+    }
+  ]
+}

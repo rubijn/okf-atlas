@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: repo",
+  "description": "A repository on a forge (GitLab, GitHub); its ID mirrors the forge namespace (ADR 0003 §1, ADR 0002 §4, ADR 0014). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "resource",
+    "forge",
+    "forge_id",
+    "kind",
+    "default_branch"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always repo for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "repo"
+    },
+    "resource": {
+      "description": "OKF canonical URI of the underlying project on its forge (OKF §4.1); unique (ADR 0003 §3, ADR 0009 §5).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "forge": {
+      "description": "Forge that hosts the repository: a key of the forges table of atlas.json, never a host name (ADR 0014 §2). With forge_id, the natural key collectors match on (ADR 0007 §3).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "forge_id": {
+      "description": "Project ID on its forge, a YAML integer. With forge, the natural key collectors match on (ADR 0014 §2, ADR 0007 §3).",
+      "publishable": false,
+      "type": "integer"
+    },
+    "kind": {
+      "description": "Kind of repository (ADR 0003 §4, amendment 3, amendment of 2026-11-14 item 2). simulator: software that simulates a device or a system, for example an antenna.",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "app",
+        "iac",
+        "chart",
+        "library",
+        "scripts",
+        "docs",
+        "ansible",
+        "firmware",
+        "simulator",
+        "poc",
+        "unknown"
+      ]
+    },
+    "default_branch": {
+      "description": "Default branch (ADR 0003 §3).",
+      "publishable": false,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "part_of": {
+      "description": "What the repository is part of: a list of one or more bare IDs of services, tools or products, without duplicates (ADR 0003 §5, amendment 7, amendment of 2026-11-14 item 1). A repository that deploys or builds several of them names them all. Always a list, even with one target. The only record of this link: services and tools do not list their repositories; index/relations.jsonl gives the reverse view.",
+      "publishable": true,
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?:(?:service|tool|product)/[a-z0-9-]+)$"
+      },
+      "x-relation": [
+        "service",
+        "tool",
+        "product"
+      ]
+    },
+    "language": {
+      "description": "Language; free text (ADR 0003 §3, amendment 2).",
+      "publishable": true,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "stack": {
+      "description": "Stack; free text (ADR 0003 §3, amendment 2).",
+      "publishable": true,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "secret_refs": {
+      "description": "Names of the secrets the repository needs (ADR 0005 amendments of 2026-11-14 and 2026-11-15): a HashiCorp Vault path such as <mount>/<team>/<app> written as the name, or a CI variable or secret name. Never a secret value, a token, a Vault link or URL, or the host name of the secrets store.",
+      "publishable": false,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prod_ref": {
+      "description": "Branch or tag deployed in production, free text, for example main or v2.3.1 (ADR 0003 §3, amendment 10).",
+      "publishable": false,
+      "type": "string"
+    },
+    "last_activity": {
+      "description": "Last activity on the project, read from the GitLab API; date or timestamp (ADR 0003 §3, ADR 0004 §6).",
+      "publishable": false,
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2}))?$"
+    },
+    "archived": {
+      "description": "Repository is archived (ADR 0003 §3).",
+      "publishable": true,
+      "type": "boolean"
+    },
+    "ci": {
+      "description": "CI; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "natural-key-unique",
+      "severity": "error",
+      "fields": [
+        "resource",
+        "forge",
+        "forge_id"
+      ],
+      "source": "ADR 0009 §5, ADR 0014 §2",
+      "description": "No two repo entities share a resource, nor the pair forge + forge_id."
+    },
+    {
+      "id": "orphan-no-parent",
+      "severity": "warning",
+      "fields": [
+        "part_of",
+        "lifecycle",
+        "archived"
+      ],
+      "exempt": {
+        "lifecycle": [
+          "decommissioned"
+        ],
+        "archived": [
+          true
+        ]
+      },
+      "source": "ADR 0009 §5 (orphans) and its amendment of 2026-11-13 (archived repos exempt); ADR 0003 §5, amendment 7",
+      "description": "A repo is attached to something: part_of names the services, tools or products it is part of. Relations are stored on the child side only (ADR 0003 §5): no service or tool lists its repositories, so part_of is the only way to attach one. Reported when part_of is absent or empty, unless the repo is decommissioned or archived (archived: true). A warning: the GitLab collector cannot know what a repository is part of."
+    }
+  ]
+}

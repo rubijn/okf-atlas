@@ -1,0 +1,17 @@
+{
+  "description": "Closed list of roles for human actors (human:<role>) in verified[].by and generated.by. Used by the actor fields (ADR 0004, amendment of 2026-11-13).",
+  "values": [
+    {
+      "code": "atlas-admin",
+      "label": "Atlas administrator"
+    },
+    {
+      "code": "on-call",
+      "label": "On-call operator"
+    },
+    {
+      "code": "tool-owner",
+      "label": "Tool owner"
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: tool",
+  "description": "An internal or third-party tool (ADR 0003 §1). Its repositories point to it with repo.part_of; it does not list them (relations are stored on the child side, ADR 0003 §5). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "category",
+    "origin",
+    "hosting_model"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always tool for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "tool"
+    },
+    "category": {
+      "description": "Category, as a tool-category vocabulary code; unknown allowed (ADR 0003 §3, §7, amendment 3).",
+      "publishable": true,
+      "type": "string",
+      "x-vocab": "tool-categories"
+    },
+    "origin": {
+      "description": "Origin of the tool (ADR 0003 §4, amendment 3).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "internal",
+        "third-party",
+        "unknown"
+      ]
+    },
+    "hosting_model": {
+      "description": "saas: hosted by the vendor; self-hosted: third-party software we install and run; internal: software we develop (ADR 0003 §4, amendment 4).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "saas",
+        "self-hosted",
+        "internal",
+        "unknown"
+      ]
+    },
+    "url": {
+      "description": "URL of the tool (ADR 0003 §3, ADR 0013 §2).",
+      "publishable": true,
+      "type": "string"
+    },
+    "vendor": {
+      "description": "Vendor, as a vendor vocabulary code (ADR 0003 §3, §7).",
+      "publishable": true,
+      "type": "string",
+      "x-vocab": "vendors"
+    },
+    "auth": {
+      "description": "Access method; free text (ADR 0003 §3, amendment 2, ADR 0013 §2).",
+      "publishable": true,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "access_request": {
+      "description": "How to request access; free text (ADR 0003 §3, amendment 2, ADR 0013 §2).",
+      "publishable": true,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "audience": {
+      "description": "Audience; free text (ADR 0003 §3, amendment 2).",
+      "publishable": true,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "stack": {
+      "description": "Stack; free text (ADR 0003 §3, amendment 2).",
+      "publishable": true,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "docs_url": {
+      "description": "Documentation URL (ADR 0003 §3).",
+      "publishable": false,
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "orphan-no-child",
+      "severity": "warning",
+      "fields": [
+        "hosting_model",
+        "lifecycle"
+      ],
+      "inbound": [
+        "deployment.of"
+      ],
+      "exempt": {
+        "hosting_model": [
+          "saas"
+        ],
+        "lifecycle": [
+          "decommissioned"
+        ]
+      },
+      "source": "ADR 0009 §5 (orphans); ADR 0003 §5, amendment 4",
+      "description": "A tool that we run (hosting_model self-hosted, internal or unknown) has a deployment naming it in of. Reported when none does, unless the tool is decommissioned or saas (hosted by the vendor)."
+    }
+  ]
+}

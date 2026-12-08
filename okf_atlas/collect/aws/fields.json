@@ -1,0 +1,26 @@
+{
+  "$comment": "Fields the AWS collector owns (ADR 0007 decision 4). Format: collect/lib/fields.py. Source: read-only AWS calls. Everything not listed is hand-written. Never collected: root e-mails, environment variable values, secret values, per-person SSO profile names (ADR 0004, 0005).",
+  "collector": "aws",
+  "actor": "process:collect-aws",
+  "source_prefix": "aws:",
+  "types": {
+    "cloud-account": {
+      "$comment": "natural key account_id (ADR 0007 decision 3). organizations:ListAccounts gives account_id (Id) and account_name (Name); provider is aws by construction; permission_sets from sso-admin:ListPermissionSetsProvisionedToAccount + DescribePermissionSet (names only). The slug comes from the account name at creation and never follows a rename. Not collected: environment, client, regions (enabled is not used), sso_profile (per person, ADR 0004).",
+      "natural_key": ["account_id"],
+      "collected": ["provider", "account_id", "account_name", "permission_sets"],
+      "initial": ["title", "description", "lifecycle", "owner", "environment"]
+    },
+    "deployment": {
+      "$comment": "Two collections write deployments. (1) Helm releases on EKS, natural key account + region + cluster + namespace + release (ADR 0007 decision 3; the key declared here): not written yet, it needs a read-only access entry on each cluster. account is the cloud-account ID of the account read; runtime is eks by construction; of, environment and deployed_by need judgement: the collector may seed them at creation from an admin-maintained mapping, otherwise the deployment is not created (of has no unknown value). (2) --what deployments (deployments.py, ADR 0007 amendment of 2026-11-19): lambda, step-functions, ec2 and ecs-fargate, matched by resource_name, a glob with the rules of alert.name_pattern, compared with the names read by lambda:ListFunctions, states:ListStateMachines, autoscaling:DescribeAutoScalingGroups and ec2:DescribeInstances (the Name tag of the instances outside any group), ecs:ListClusters and ecs:ListServices (and the cluster for ecs-fargate). That run passes the library the key account + region + runtime + resource_name instead of the declared one: the glob and the cluster are compared by the collector, and the matched entity is observed with its own values, written back unchanged. It never creates an entity and never writes resource_name: an admin writes it, from the proposals the run prints for the deployments without one. static-site, k3s, docker-compose, managed-service and ci-job stay hand-written. Never read: addresses, images, environment variables, configuration; never written: the number of resources of a deployment.",
+      "natural_key": ["account", "region", "cluster", "namespace", "release"],
+      "collected": ["account", "region", "cluster", "namespace", "release", "runtime", "resource_name"],
+      "initial": ["title", "description", "lifecycle", "owner", "of", "environment", "deployed_by"]
+    },
+    "alert": {
+      "$comment": "natural key alert_source + name_pattern (the alert schema has no account or region field). One entity per FAMILY of alarms (ADR 0007, amendment of 2026-11-15): name_pattern is a glob where * is any run of characters and every other character is literal, case-sensitive; a pattern without * names one alarm. cloudwatch:DescribeAlarms (metric and composite alarms) is compared with the patterns of the entities whose alert_source is cloudwatch; the collector refreshes a matched entity and NEVER creates one: the initial list below is kept only because the library requires a first value for every required field of a declared type, and the alarm collection never passes these fields; alert_source and name_pattern are collected only as the key and always written back unchanged. The same family in several accounts or regions is one entity with one source per place. has_action: hand-written since 2026-11-18 (ADR 0007): DescribeAlarms shows neither the subscribers of a topic nor the EventBridge rules that react to alarm state changes, so the run never writes it and only warns when it disagrees with the alarm actions; it is in initial only because the field is required. channels: SNS topic names of the alarm actions, added as 'SNS topic <name>' when no entry already names the topic; existing entries are kept (never an ARN, never a subscriber). condition is hand-written on every entity (decision of 2026-11-15): it is not declared, so the library refuses to write it, and the metric and threshold of an alarm are not read. Never read: the alarm state (ADR 0003 §8), the metric, the threshold, the dimensions. Never written: the number of alarms of a family. watches, severity, deployed_by and everything else are hand-written.",
+      "natural_key": ["alert_source", "name_pattern"],
+      "collected": ["alert_source", "name_pattern", "channels"],
+      "initial": ["title", "description", "lifecycle", "owner", "watches", "severity", "has_action"]
+    }
+  }
+}

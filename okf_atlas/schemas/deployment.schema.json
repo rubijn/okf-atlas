@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atlas entity: deployment",
+  "description": "A service or tool running in one environment, in an AWS account or on a hosting site (ADR 0003 §1, ADR 0011 §2). Common fields come from common.schema.json; keys in neither schema are rejected.",
+  "$ref": "common.schema.json",
+  "type": "object",
+  "required": [
+    "of",
+    "environment",
+    "runtime",
+    "deployed_by"
+  ],
+  "properties": {
+    "type": {
+      "description": "Always deployment for this type (ADR 0003 §1).",
+      "publishable": true,
+      "const": "deployment"
+    },
+    "of": {
+      "description": "Service or tool deployed, as a bare entity ID (ADR 0003 §3, §5, ADR 0002 §4).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^(?:service|tool)/[a-z0-9-]+$",
+      "x-relation": [
+        "service",
+        "tool"
+      ]
+    },
+    "environment": {
+      "description": "Role the deployment plays; may differ from its account's environment (ADR 0003 §4, amendments 3 and 5).",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "prod",
+        "preprod",
+        "staging",
+        "dev",
+        "lab",
+        "unknown"
+      ]
+    },
+    "runtime": {
+      "description": "Runtime (ADR 0003 §4, amendments 3 and 8, amendment of 2026-11-14 item 2). appliance: a physical or vendor-supplied box; managed-service: a managed cloud service that runs no compute of ours (MediaLive, MediaPackage…); static-site: files in object storage served behind a CDN; step-functions: an AWS Step Functions state machine; ci-job: a scheduled CI job.",
+      "publishable": true,
+      "type": "string",
+      "enum": [
+        "eks",
+        "ecs-fargate",
+        "lambda",
+        "ec2",
+        "k3s",
+        "docker-compose",
+        "vm",
+        "appliance",
+        "managed-service",
+        "static-site",
+        "step-functions",
+        "ci-job",
+        "unknown"
+      ]
+    },
+    "deployed_by": {
+      "description": "What deploys it; free text (ADR 0003 §3, amendment 2). Required: when no source says what deploys it, write the literal unknown and list deployed_by in unconfirmed (ADR 0003 amendment of 2026-11-14 item 3).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "account": {
+      "description": "Cloud account it runs in, as a bare entity ID; exactly one of account and site is set (ADR 0003 §3, §5, amendment 9).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^cloud-account/[a-z0-9-]+$",
+      "x-relation": [
+        "cloud-account"
+      ]
+    },
+    "site": {
+      "description": "Hosting site it runs on, as a bare entity ID; exactly one of account and site is set (ADR 0003 §3, §6, amendment 9).",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^hosting-site/[a-z0-9-]+$",
+      "x-relation": [
+        "hosting-site"
+      ]
+    },
+    "region": {
+      "description": "AWS region, an attribute of the deployment (ADR 0003 §3, §6).",
+      "publishable": true,
+      "type": "string"
+    },
+    "cluster": {
+      "description": "Cluster; part of the collector natural key (ADR 0003 §3, ADR 0007 §3).",
+      "publishable": false,
+      "type": "string"
+    },
+    "namespace": {
+      "description": "Namespace; part of the collector natural key (ADR 0003 §3, ADR 0007 §3).",
+      "publishable": false,
+      "type": "string"
+    },
+    "release": {
+      "description": "Release; part of the collector natural key (ADR 0003 §3, ADR 0007 §3).",
+      "publishable": false,
+      "type": "string"
+    },
+    "resource_name": {
+      "description": "AWS name of the resources the deployment runs as, for a runtime that is not a Helm release: Lambda functions, Auto Scaling group (else the Name tag of the EC2 instances), ECS services, Step Functions state machines. A glob with the rules of alert.name_pattern: * is any run of characters, every other character is literal, case-sensitive, the whole name must match; without * it names one resource. Part of the collector natural key with account and region, and cluster for ECS (ADR 0007, amendment of 2026-11-19).",
+      "publishable": false,
+      "type": "string",
+      "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+    },
+    "endpoints": {
+      "description": "Endpoints; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "status_url": {
+      "description": "Status URL; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "logs": {
+      "description": "Log locations; free text (ADR 0003 §3, amendment 2, ADR 0005 §3).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "dashboards": {
+      "description": "Dashboards; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "datastores": {
+      "description": "Datastores; free text (ADR 0003 §3, amendment 2).",
+      "publishable": false,
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "secret_refs": {
+      "description": "Names of secrets only (ADR 0003 §9, ADR 0005 amendment of 2026-11-14): a Kubernetes or Secrets Manager secret name, or a HashiCorp Vault path such as secret/<team>/<app>/<name> written as the name. Never a secret value, a token, a Vault link or URL, or the host name of the secrets store.",
+      "publishable": false,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deploy_ref": {
+      "description": "Deployment reference (ADR 0003 §3; format not defined).",
+      "publishable": false,
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false,
+  "x-rules": [
+    {
+      "id": "deployment-account-or-site",
+      "severity": "error",
+      "fields": [
+        "account",
+        "site"
+      ],
+      "source": "ADR 0003 §3, amendment 9",
+      "description": "At least one of account and site is set."
+    },
+    {
+      "id": "deployment-not-both-account-and-site",
+      "severity": "error",
+      "fields": [
+        "account",
+        "site"
+      ],
+      "source": "ADR 0003 amendment 9",
+      "description": "account and site are not both set: a deployment is in exactly one place. A component that spans two places is two deployments."
+    },
+    {
+      "id": "environment-differs-from-account",
+      "severity": "warning",
+      "fields": [
+        "environment",
+        "account"
+      ],
+      "source": "ADR 0003 amendment 5",
+      "description": "environment differs from the environment of the cloud-account named in account; reported, never failing."
+    },
+    {
+      "id": "natural-key-unique",
+      "severity": "error",
+      "fields": [
+        "account",
+        "region",
+        "cluster",
+        "namespace",
+        "release"
+      ],
+      "source": "ADR 0007 §3 (inferred as a lint)",
+      "description": "No two deployment entities share account + region + cluster + namespace + release when all are set."
+    },
+    {
+      "id": "prod-deployment-unwatched",
+      "severity": "warning",
+      "fields": [
+        "environment",
+        "lifecycle",
+        "of"
+      ],
+      "source": "ADR 0009 amendment of 2026-11-13; ADR 0003 §5 and amendment 7 (alert.watches targets); ADR 0009 §5 (lint)",
+      "description": "A production deployment is watched by an alert. Reported when a deployment with environment prod that is not decommissioned has no alert whose watches names it, or names the service or tool the deployment runs (its of): an alert on a service or a tool covers every deployment of it. Decommissioned alerts do not count; an alert reached through an alias counts. A warning: a coverage gap to review, not a writing mistake."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Fictional customers of the example atlas.",
+  "values": [
+    {
+      "code": "EXA",
+      "label": "Example Airways"
+    },
+    {
+      "code": "EXB",
+      "label": "Example Charter"
+    }
+  ]
+}

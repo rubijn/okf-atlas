@@ -1,0 +1,17 @@
+{
+  "description": "Fictional tool categories of the example atlas.",
+  "values": [
+    {
+      "code": "development-collaboration",
+      "label": "Development & collaboration"
+    },
+    {
+      "code": "example-category-ops",
+      "label": "Operations"
+    },
+    {
+      "code": "example-category-tracking",
+      "label": "Tracking"
+    }
+  ]
+}

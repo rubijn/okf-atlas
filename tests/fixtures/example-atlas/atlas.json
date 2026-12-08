@@ -1,0 +1,38 @@
+{
+  "atlas_config": 1,
+  "name": "example-atlas",
+  "citation_prefix": "example-atlas",
+  "forges": {
+    "gitlab": {
+      "type": "gitlab",
+      "host": "gitlab.example.com",
+      "personal_namespaces": "skip"
+    }
+  },
+  "defaults": {
+    "owner": "example-platform-team",
+    "owner_source": {
+      "id": "owner",
+      "resource": "user:2026-11-19",
+      "title": "Default owning team of the example atlas"
+    },
+    "aws_region": "eu-west-3"
+  },
+  "collectors": [
+    "gitlab",
+    "aws",
+    "ovh"
+  ],
+  "migration_sources": [
+    "example-inventory",
+    "example-notes",
+    "example-sheets",
+    "contract-2"
+  ],
+  "stale": {
+    "label": "atlas-stale"
+  },
+  "review": {
+    "second_admin": true
+  }
+}
