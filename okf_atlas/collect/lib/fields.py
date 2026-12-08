@@ -44,7 +44,7 @@ from . import paths, schema
 
 LIB_OWNED = frozenset({"type", "status", "aliases", "unconfirmed", "verified", "sources",
                        "stale_after", "generated"})
-SOURCE_PREFIXES = ("gl:", "aws:", "ovh:")
+SOURCE_PREFIXES = ("gl:", "gh:", "aws:", "ovh:")
 _TOP_KEYS = {"$comment", "collector", "actor", "source_prefix", "types"}
 _TYPE_KEYS = {"$comment", "natural_key", "collected", "initial", "move_on_id_change"}
 

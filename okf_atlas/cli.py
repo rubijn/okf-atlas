@@ -7,7 +7,7 @@
     atlas [--root DIR] value-guard [...]    no IP address or account number in a public build
     atlas [--root DIR] stale [...]          the stale-entity issues (--dry-run to look only)
     atlas [--root DIR] next-version [...]   the next export version
-    atlas [--root DIR] collect gitlab|aws|ovh [...]   a collector (an admin's workstation only)
+    atlas [--root DIR] collect gitlab|github|aws|ovh [...]   a collector (an admin's workstation only)
 
 The atlas is the folder that holds `atlas.json`: `--root`, else `$OKF_ATLAS_ROOT`,
 else the working directory or one of its parents. Each sub-command runs from the
@@ -33,6 +33,7 @@ COMMANDS = {
 }
 COLLECTORS = {
     "gitlab": "okf_atlas.collect.gitlab.collector",
+    "github": "okf_atlas.collect.github.collector",
     "aws": "okf_atlas.collect.aws.collector",
     "ovh": "okf_atlas.collect.ovh.collector",
 }

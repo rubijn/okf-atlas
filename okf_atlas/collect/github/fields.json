@@ -1,0 +1,15 @@
+{
+  "$comment": "Fields the GitHub collector owns (ADR 0007 decision 4 and amendment of 2026-12-08). Format: collect/lib/fields.py. Source: the GitHub REST API, GET only. Everything not listed is hand-written.",
+  "collector": "github",
+  "actor": "process:collect-github",
+  "source_prefix": "gh:",
+  "types": {
+    "repo": {
+      "$comment": "natural key forge + forge_id (ADR 0011 §2). resource = html_url; forge = the key of the GitHub forge in atlas.json; forge_id = id; default_branch = default_branch; last_activity = pushed_at (ADR 0004 §6); archived = archived. The ID follows full_name, so a transferred or renamed repository moves and keeps its old ID in aliases. title and description are seeded from name and description at creation only; lifecycle starts as legacy for an archived repository (listed in unconfirmed), unknown otherwise; kind stays unknown; owner starts as the default team of atlas.json. Not collected: part_of, language, stack, prod_ref, ci.",
+      "natural_key": ["forge", "forge_id"],
+      "collected": ["resource", "forge", "forge_id", "default_branch", "last_activity", "archived"],
+      "initial": ["title", "description", "lifecycle", "owner"],
+      "move_on_id_change": true
+    }
+  }
+}

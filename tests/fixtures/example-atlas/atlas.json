@@ -7,6 +7,16 @@
       "type": "gitlab",
       "host": "gitlab.example.com",
       "personal_namespaces": "skip"
+    },
+    "github": {
+      "type": "github",
+      "host": "github.com",
+      "personal_namespaces": "collect",
+      "owners": [
+        "example-org",
+        "example-user"
+      ],
+      "include_private": false
     }
   },
   "defaults": {
@@ -20,6 +30,7 @@
   },
   "collectors": [
     "gitlab",
+    "github",
     "aws",
     "ovh"
   ],

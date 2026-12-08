@@ -90,3 +90,7 @@ Raised while mapping the source prefixes of an older inventory to the prefixes o
 1. **Second-hand sources are dropped.** A citation that points to a document being dissolved into the atlas (older notes, older sheets) is not carried over as a source. A field that no remaining source supports is listed in `unconfirmed`.
 2. **The API call is optional in `aws:` sources**: `aws:<account-name>/<region>[:<api-call>]`. Collectors always write it. A migrated entity whose source did not record the call may omit it until its first collection.
 3. **AWS facts without a region use the default region** of the atlas, `defaults.aws_region` in `atlas.json`. This covers organisation-level and global-service calls.
+
+### 2026-12-08 — Source prefix `gh:`
+
+Rule 3 gains the prefix `gh:<owner>/<repo>[:<file>]`: a read of the GitHub API, the exact `full_name` of the repository, as `gl:` is the exact GitLab path. The GitHub collector writes it (ADR 0007, amendment of 2026-12-08); `common.schema.json` accepts it.

@@ -88,3 +88,9 @@ The tooling that builds such an atlas (validator, secret scan, index, exports, c
 - **One repository with several bundles.** Every script assumes one bundle, and the entities of one atlas become readable by the admins of the other.
 - **A copy of the tooling in each atlas.** The copies drift on the first fix.
 - **A private engine.** The CI of every atlas then needs a credential to another organisation.
+
+## Amendments
+
+### 2026-12-08 — Forges of type `github`
+
+Decision 7 gains a second forge type. A `forges` entry of `type: github` also takes `owners`, the user and organisation logins whose repositories are read (required, at least one), and `include_private` (optional, default `false`, ADR 0005). `personal_namespaces` accepts `collect` as well as `skip` (ADR 0005); the GitLab collector supports `skip` only, and a GitLab entry with `collect` is refused.

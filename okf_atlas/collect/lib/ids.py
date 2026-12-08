@@ -7,7 +7,7 @@ export), so an ID carrying a 12-digit number or an IP address is refused, using
 `ci/value_guard.py`. Host names cannot be detected reliably: a collector must
 never build a slug from a host name (ADR 0005).
 
-Source locators (ADR 0004 §3 and amendment): `gl:`, `aws:`, `ovh:`.
+Source locators (ADR 0004 §3 and amendments): `gl:`, `gh:`, `aws:`, `ovh:`.
 """
 from __future__ import annotations
 
@@ -97,6 +97,14 @@ def gl_source(project_path: str, file: str = None) -> str:
         if not _GITLAB_SEGMENT.match(s):
             raise IdError(f"not a GitLab project path: {project_path!r}")
     return "gl:" + project_path.strip("/") + (f":{file}" if file else "")
+
+
+def gh_source(full_name: str, file: str = None) -> str:
+    """`gh:<owner>/<repo>[:<file>]`, the exact GitHub `full_name`."""
+    full_name = full_name.strip("/")
+    if not full_name or full_name.count("/") != 1 or any(c.isspace() for c in full_name):
+        raise IdError("not a GitHub owner/repository name")
+    return "gh:" + full_name + (f":{file}" if file else "")
 
 
 def aws_source(account_name: str, region: str = None, api_call: str = None) -> str:
