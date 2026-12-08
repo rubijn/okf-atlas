@@ -171,7 +171,7 @@ class BodyTests(Base):
 
     def test_real_fields_files(self):
         c = S.collectors_by_type(BASE.parent / "collect")
-        self.assertEqual(c.get("repo"), ["gitlab"])
+        self.assertEqual(c.get("repo"), ["github", "gitlab"])
         self.assertEqual(c.get("hosting-site"), ["ovh"])
         self.assertNotIn("tool", c)
 

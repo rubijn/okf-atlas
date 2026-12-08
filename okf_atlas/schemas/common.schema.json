@@ -153,9 +153,9 @@
         ],
         "properties": {
           "resource": {
-            "description": "Source locator with a prefix: aws:<account-name>/<region>[:<api-call>] (collectors always write the call; it may be missing on a migrated entity until its first collection), gl:<project-path>[:<file>], ovh:<api-call>, user:<YYYY-MM-DD>, doc:<url-or-title> (ADR 0004 §3 and amendment of 2026-11-13).",
+            "description": "Source locator with a prefix: aws:<account-name>/<region>[:<api-call>] (collectors always write the call; it may be missing on a migrated entity until its first collection), gl:<project-path>[:<file>], gh:<owner>/<repo>[:<file>] (amendment of 2026-12-08), ovh:<api-call>, user:<YYYY-MM-DD>, doc:<url-or-title> (ADR 0004 §3 and amendment of 2026-11-13).",
             "type": "string",
-            "pattern": "^(aws:[a-z0-9][a-z0-9_-]*/[a-z0-9-]+(:\\S[^\\r\\n]*)?|gl:[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*(:\\S+)?|ovh:\\S[^\\r\\n]*|user:[0-9]{4}-[0-9]{2}-[0-9]{2}|doc:\\S[^\\r\\n]*)$"
+            "pattern": "^(aws:[a-z0-9][a-z0-9_-]*/[a-z0-9-]+(:\\S[^\\r\\n]*)?|gl:[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*(:\\S+)?|gh:[A-Za-z0-9-]+/[A-Za-z0-9._-]+(:\\S+)?|ovh:\\S[^\\r\\n]*|user:[0-9]{4}-[0-9]{2}-[0-9]{2}|doc:\\S[^\\r\\n]*)$"
           },
           "id": {
             "description": "Short lowercase key with hyphens, joined to body footnote labels (OKF §5.1, entity writing guide §2.5).",

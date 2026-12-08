@@ -22,12 +22,18 @@ VERSION = 1
 _NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _HOST = re.compile(r"^[a-z0-9.-]+$")
 _REGION = re.compile(r"^[a-z]{2}(?:-[a-z]+)+-\d$")
-_FORGE_TYPES = ("gitlab",)
-_PERSONAL_NAMESPACES = ("skip",)  # "collect" (an atlas of personal projects) is not built yet
+_FORGE_TYPES = ("gitlab", "github")
+# `collect` takes the projects of personal (user) namespaces too: an explicit
+# choice of an atlas of personal projects (ADR 0005, amendment of 2026-12-08).
+# The GitLab collector supports `skip` only.
+_PERSONAL_NAMESPACES = ("skip", "collect")
+_OWNER = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")   # a GitHub user or organisation login
 
 _KEYS = {"atlas_config", "name", "citation_prefix", "forges", "defaults", "collectors",
          "migration_sources", "stale", "review"}
 _FORGE_KEYS = {"type", "host", "personal_namespaces"}
+# GitHub only: the owners to read, and whether private repositories are collected.
+_GITHUB_KEYS = _FORGE_KEYS | {"owners", "include_private"}
 _DEFAULT_KEYS = {"owner", "owner_source", "aws_region"}
 _SOURCE_KEYS = {"id", "resource", "title"}
 
@@ -40,6 +46,8 @@ class Forge(NamedTuple):
     type: str
     host: str
     personal_namespaces: str
+    owners: tuple = ()             # GitHub: user and organisation logins to read
+    include_private: bool = False  # GitHub: private repositories are collected too
 
 
 class Config(NamedTuple):
@@ -96,14 +104,29 @@ def parse(data: Any, root: Path) -> Config:
     for key, f in raw_forges.items():
         where = f"{FILE}: forges.{key}"
         _str(where, key, _NAME)
-        f = _keys(where, f, _FORGE_KEYS)
-        if f["type"] not in _FORGE_TYPES:
+        ftype = f.get("type") if isinstance(f, dict) else None
+        if ftype not in _FORGE_TYPES:
             raise ConfigError(f"{where}.type: must be one of {', '.join(_FORGE_TYPES)}")
+        if ftype == "github":
+            f = _keys(where, {"include_private": False, **f}, _GITHUB_KEYS)
+        else:
+            f = _keys(where, f, _FORGE_KEYS)
         if f["personal_namespaces"] not in _PERSONAL_NAMESPACES:
             raise ConfigError(f"{where}.personal_namespaces: must be one of "
                               f"{', '.join(_PERSONAL_NAMESPACES)}")
-        forges[key] = Forge(f["type"], _str(f"{where}.host", f["host"], _HOST),
-                            f["personal_namespaces"])
+        if ftype == "gitlab" and f["personal_namespaces"] != "skip":
+            raise ConfigError(f"{where}.personal_namespaces: the GitLab collector supports "
+                              "skip only")
+        owners = ()
+        if ftype == "github":
+            owners = tuple(_str(f"{where}.owners[{i}]", o, _OWNER)
+                           for i, o in enumerate(f["owners"] if isinstance(f["owners"], list) else [None]))
+            if not owners or len({o.lower() for o in owners}) != len(owners):
+                raise ConfigError(f"{where}.owners: must be a non-empty list of distinct logins")
+            if not isinstance(f["include_private"], bool):
+                raise ConfigError(f"{where}.include_private: must be true or false")
+        forges[key] = Forge(ftype, _str(f"{where}.host", f["host"], _HOST),
+                            f["personal_namespaces"], owners, f.get("include_private", False))
     defaults = _keys(f"{FILE}: defaults", d["defaults"], _DEFAULT_KEYS)
     source = _keys(f"{FILE}: defaults.owner_source", defaults["owner_source"], _SOURCE_KEYS)
     for k in _SOURCE_KEYS:

@@ -78,3 +78,8 @@ The common publishable fields gain `unconfirmed`, `stale_after` and `status` (th
 ### 2026-11-15 — Where a secret lives is recorded, on repositories too
 
 Knowing where a secret is kept is good practice: the secrets store and the secret itself are both protected. A pointer found in a source is therefore kept, not dropped: its Vault path goes to `secret_refs`. `repo` gets the field (it existed on `deployment` only), private like the other one. The form does not change: the path only (`<mount>/<path>`), never the link, the URL or the host name of the store, and never a value.
+
+### 2026-12-08 — Personal namespaces and private repositories
+
+1. **Personal namespaces by explicit choice.** A forge entry of `atlas.json` may set `personal_namespaces: "collect"`. The repositories of a user account are then collected, and the login of that account appears in their IDs, `resource` and sources, all publishable. This is for an atlas of one person's own projects, whose owner accepts it; an organisation's atlas keeps `skip`, the rule of decision 9.
+2. **Private repositories only when asked.** An ID and a `resource` are publishable, so a private repository would show by name in the public export. A forge collector skips private repositories unless the forge entry sets `include_private: true` (ADR 0001, amendment of 2026-12-08). An atlas that sets it either publishes no public export or accepts that those names are public.

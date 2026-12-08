@@ -100,3 +100,13 @@ Replaces item 4 of the amendment of 2026-11-13.
 ### 2026-12-08 — Natural key of `repo`: (`forge`, `forge_id`)
 
 In decision 3, the natural key of `repo` is the pair (`forge`, `forge_id`) (ADR 0011). Every forge collector (GitLab, GitHub) follows the same rules and the same key, and only considers entities of its own forge.
+
+### 2026-12-08 — The GitHub collector
+
+`atlas collect github` reads the repositories of the `owners` of the forge entry of `type: github` (ADR 0001, amendment of 2026-12-08), GET only, with an optional read-only fine-grained token from `$ATLAS_GITHUB_TOKEN` (never written anywhere; redirects refused). It follows decisions 1 to 9 and the GitLab rules of the amendment of 2026-11-13, with these differences:
+
+1. Forks are not collected.
+2. Private repositories are collected only with `include_private: true`, and repositories of a user account only with `personal_namespaces: "collect"` (ADR 0005, amendment of 2026-12-08).
+3. Sources are `gh:<owner>/<repo>` (ADR 0004, amendment of 2026-12-08); the ID mirrors `full_name` (ADR 0002 rule 4).
+4. `kind` is not deduced; it stays `unknown`.
+5. The atlas's table is `collect/github/exclude.json` (`forge_id` and a reason per repository), optional.
