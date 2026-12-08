@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse a push that would publish a company literal (see tools/literal_scan.py).
+# Enable once per clone: git config core.hooksPath hooks
+# The list is read from $OKF_ATLAS_LITERALS, else ~/.config/okf-atlas/company-literals.txt.
+list="${OKF_ATLAS_LITERALS:-$HOME/.config/okf-atlas/company-literals.txt}"
+if [ ! -f "$list" ]; then
+  echo "pre-push: no literal list at $list; set OKF_ATLAS_LITERALS or create it" >&2
+  exit 1
+fi
+exec python3 tools/literal_scan.py --file "$list"

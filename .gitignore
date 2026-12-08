@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+*.egg-info/
+# Local working files, and never a company literal list.
+*.local.*
+company-literals*
