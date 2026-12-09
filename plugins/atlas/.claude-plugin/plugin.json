@@ -1,6 +1,6 @@
 {
   "name": "atlas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Work with a technical atlas built by okf-atlas: map repo entities to local clones, complete a repo entity from its clone, and onboard a new repository end to end.",
   "author": {
     "name": "rubijn",
