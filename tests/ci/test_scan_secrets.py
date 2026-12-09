@@ -2,10 +2,12 @@
 from fragments so that no literal secret appears in this file."""
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from okf_atlas.ci import scan_secrets as S  # noqa: E402
 
 def rules(line):
@@ -269,6 +271,29 @@ class WalkTests(unittest.TestCase):
             # explicitly passed export dir is scanned
             code, out = self.run_scan(d / "exports")
             self.assertEqual(code, 1)
+
+    def test_default_scope_skips_git_ignored_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "atlas.json").write_text("{}\n")
+            subprocess.run(["git", "init", "-q", str(d)], check=True)
+            work = d / ".ai" / "proposal"
+            work.mkdir(parents=True)
+            (work / ".gitignore").write_text("*.local.*\n")
+            mail = "owner " + j("jane.doe", "@", "corp-mail.com") + "\n"
+            (work / "inventory.local.tsv").write_text(mail)
+            (work / "notes.md").write_text(mail)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()), \
+                    mock.patch.object(S.atlas_root, "find_root", return_value=d):
+                code = S.main(["--allowlist", str(d / "none.txt")])
+            self.assertEqual(code, 1)
+            self.assertIn("notes.md:1: personal-email", out.getvalue())
+            self.assertNotIn("inventory.local.tsv", out.getvalue())
+            # an explicit path is scanned in full, git-ignored files included
+            code, out = self.run_scan(work)
+            self.assertEqual(code, 1)
+            self.assertIn("inventory.local.tsv:1: personal-email", out)
 
     def test_clean_exit_zero_and_missing_path(self):
         with tempfile.TemporaryDirectory() as d:

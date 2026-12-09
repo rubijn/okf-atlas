@@ -12,8 +12,11 @@ Usage:
     atlas scan --list-rules
 
 Without PATH, scans the committed source that matters: atlas/, schemas/,
-index/, collect/, ci/, .ai/ and the root *.md files. Export directories
-(exports/) are scanned only when passed explicitly.
+index/, collect/, ci/, .ai/ and the root *.md files. In that default scope,
+files that git ignores (local work files, `*.local.*` outputs) are left out:
+they are never committed. Export directories (exports/) are scanned only when
+passed explicitly. A PATH given on the command line is scanned in full,
+git-ignored files included.
 
 Output: one line per finding, `path:line: rule-id: message [1234…]`. The
 matched value is always redacted (first 4 characters at most): the scanner
@@ -31,6 +34,7 @@ import argparse
 import fnmatch
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, NamedTuple, Optional
@@ -410,6 +414,24 @@ def iter_files(roots: Iterable[Path]) -> Iterator[Path]:
                 yield Path(dirpath) / f
 
 
+def git_ignored(files: list[Path], cwd: Path) -> set[Path]:
+    """The files of `files` that git ignores in the work tree at `cwd`.
+
+    Empty when `cwd` is not in a git work tree or git is not installed: the
+    scan then covers every file, as before."""
+    if not files:
+        return set()
+    try:
+        r = subprocess.run(["git", "-C", str(cwd), "check-ignore", "-z", "--stdin"],
+                           input="\0".join(str(f) for f in files) + "\0",
+                           capture_output=True, text=True)
+    except OSError:
+        return set()
+    if r.returncode not in (0, 1):   # 128: not a git work tree
+        return set()
+    return {Path(s) for s in r.stdout.split("\0") if s}
+
+
 def read_text(path: Path) -> str | None:
     try:
         data = path.read_bytes()
@@ -483,7 +505,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: no such path: {missing[0]}", file=sys.stderr)
             return 2
     else:
-        roots = default_roots()
+        files = list(iter_files(default_roots()))
+        ignored = git_ignored(files, ROOT)
+        roots = [f for f in files if f not in ignored]
 
     findings = scan_paths(roots, allowlist)
     desc = {r.id: r.description.split(" (")[0] for r in RULES}
