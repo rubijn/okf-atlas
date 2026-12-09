@@ -1,0 +1,13 @@
+{
+  "name": "atlas",
+  "version": "0.1.0",
+  "description": "Work with a technical atlas built by okf-atlas: map repo entities to local clones, complete a repo entity from its clone, and onboard a new repository end to end.",
+  "author": {
+    "name": "rubijn",
+    "url": "https://github.com/rubijn"
+  },
+  "homepage": "https://github.com/rubijn/okf-atlas/tree/main/plugins/atlas",
+  "repository": "https://github.com/rubijn/okf-atlas",
+  "license": "MIT",
+  "keywords": ["atlas", "okf", "knowledge-base", "repositories"]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "okf-atlas",
+  "description": "The Claude plugin of okf-atlas, the engine of technical atlases.",
+  "owner": {
+    "name": "rubijn",
+    "url": "https://github.com/rubijn/okf-atlas"
+  },
+  "plugins": [
+    {
+      "name": "atlas",
+      "description": "Map repo entities to local clones, complete a repo entity from its clone, and onboard a new repository end to end.",
+      "version": "0.1.0",
+      "source": "./plugins/atlas",
+      "license": "MIT",
+      "category": "development"
+    }
+  ]
+}

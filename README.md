@@ -13,7 +13,7 @@ Each atlas is a separate repository, configured by its own `atlas.json`. This re
 
 ## Status
 
-The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the Claude plugin `atlas`. The rules are in [`docs/adr/`](docs/adr/README.md); an atlas's GitLab pipeline is in [`docs/ci-fragment.md`](docs/ci-fragment.md).
+The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the first real runs of the plugin `atlas` and of the GitHub collector. The rules are in [`docs/adr/`](docs/adr/README.md); an atlas's GitLab pipeline is in [`docs/ci-fragment.md`](docs/ci-fragment.md).
 
 ## Use
 
@@ -38,6 +38,7 @@ The atlas is the folder that holds `atlas.json`: `--root DIR`, else `$OKF_ATLAS_
 | `okf_atlas/collect/` | the collector library and the GitLab, GitHub, AWS and OVH collectors, with their `fields.json` |
 | `okf_atlas/schemas/` | the shared contract: the type schemas, `export-format.md`, `consumer-contract.md`, the writing guide, the log format and fictional examples |
 | `tests/` | the tests, on the fictional atlas of `tests/fixtures/example-atlas/` |
+| `plugins/atlas/` | the Claude Code plugin `atlas` (also listed by `.claude-plugin/marketplace.json`) |
 | `docs/adr/` | the decision records: the generic rules of an atlas |
 | `docs/ci-fragment.md` | the GitLab pipeline of an atlas, to copy |
 
