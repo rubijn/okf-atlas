@@ -33,7 +33,7 @@ The notes and inventories that an atlas replaces usually mix both kinds of facts
    | `tool` | `url`, `category`, `origin`, `vendor`, `hosting_model`, `auth`, `access_request`, `audience`, `stack` |
    | `cloud-account` | `provider`, `account_name`, `environment`, `regions` |
    | `hosting-site` | `provider`, `operator` |
-   | `deployment` | `of`, `environment`, `account`, `site`, `region`, `runtime` |
+   | `deployment` | `of`, `environment`, `account`, `site`, `region`, `runtime`, `url` |
    | `alert` | `watches`, `severity` |
 
    `repo.forge` comes from ADR 0011; `repo.forge_id` is private. The `publishable` markers of the schemas are the reference; this table summarises them.
@@ -83,3 +83,7 @@ Knowing where a secret is kept is good practice: the secrets store and the secre
 
 1. **Personal namespaces by explicit choice.** A forge entry of `atlas.json` may set `personal_namespaces: "collect"`. The repositories of a user account are then collected, and the login of that account appears in their IDs, `resource` and sources, all publishable. This is for an atlas of one person's own projects, whose owner accepts it; an organisation's atlas keeps `skip`, the rule of decision 9.
 2. **Private repositories only when asked.** An ID and a `resource` are publishable, so a private repository would show by name in the public export. A forge collector skips private repositories unless the forge entry sets `include_private: true` (ADR 0001, amendment of 2026-12-08). An atlas that sets it either publishes no public export or accepts that those names are public.
+
+### 2026-12-10 — `deployment.url` is publishable
+
+`deployment.url` (ADR 0003, amendment of the same date) is the address of a tool in one environment. Rule 3 already lets the public export carry tool URLs; this URL is one of them, so it is publishable. The value guard still refuses an IP address in it, and the secret scan still refuses a Vault link. `endpoints`, `status_url` and `dashboards` stay private.

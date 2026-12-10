@@ -114,6 +114,12 @@
       "type": "string",
       "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
     },
+    "url": {
+      "description": "URL a person opens to use this deployment, the tool's own address in this environment (ADR 0003, amendment of 2026-12-10). Publishable like tool.url (ADR 0005, amendment of 2026-12-10); endpoints keeps the other, private addresses.",
+      "publishable": true,
+      "type": "string",
+      "pattern": "^https?://\\S+$"
+    },
     "endpoints": {
       "description": "Endpoints; free text (ADR 0003 §3, amendment 2).",
       "publishable": false,

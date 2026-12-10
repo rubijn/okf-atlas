@@ -47,7 +47,7 @@ An on-call guide is indexed by alert. Alerts have their own attributes (source, 
    | `tool` | `category`, `origin`, `hosting_model` | `url`, `vendor`, `auth`, `access_request`, `audience`, `stack`, `docs_url` |
    | `cloud-account` | `provider`, `account_id`, `account_name`, `environment` | `client`, `regions`, `sso_profile`, `permission_sets` |
    | `hosting-site` | `provider`, `operator` | `location`, `access_path`, `hosts`, `contract_ref` |
-   | `deployment` | `of`, `environment`, `runtime`, `deployed_by`, and one of `account` / `site` | `region`, `cluster`, `namespace`, `release`, `resource_name` (amendment of 2026-11-19, ADR 0007), `endpoints`, `status_url`, `logs`, `dashboards`, `datastores`, `secret_refs`, `deploy_ref` |
+   | `deployment` | `of`, `environment`, `runtime`, `deployed_by`, and one of `account` / `site` | `region`, `cluster`, `namespace`, `release`, `resource_name` (amendment of 2026-11-19, ADR 0007), `url` (amendment of 2026-12-10), `endpoints`, `status_url`, `logs`, `dashboards`, `datastores`, `secret_refs`, `deploy_ref` |
    | `alert` | `watches`, `alert_source`, `name_pattern`, `severity`, `has_action` | `condition`, `channels`, `deployed_by` |
 
    This table shows the fields as they are after the amendments below: `repos` is removed from `service` and `tool` (amendment of 2026-11-13, "No parent-side `repos` field"), `forge` and `forge_id` replace the original `gitlab_id` (amendment of 2026-12-08), and `repo.secret_refs` comes from ADR 0005 (amendment of 2026-11-15).
@@ -154,3 +154,12 @@ Most entities written from collected or migrated sources have no source that nam
 3. An atlas that used `gitlab_id` moves each `repo` to `forge: <key>` and `forge_id: <former gitlab_id>`.
 
 It takes effect with the first export in format 2.0 (ADR 0011).
+
+### 2026-12-10 — `deployment.url`
+
+A tool often runs in several environments, each at its own address, and a person needs the address of each. `tool.url` holds one value, and `deployment.endpoints` is private free text (host names, ports, addresses) that cannot be shown.
+
+1. `deployment` gets an optional field `url`: the address a person opens to use this deployment. It is one `http` or `https` URL.
+2. `tool.url` stays the address of the production deployment, or the main one when the tool has several production deployments.
+3. `endpoints` keeps the other addresses of the deployment. A URL may appear in both fields.
+4. `url` is publishable (ADR 0005, amendment of the same date).

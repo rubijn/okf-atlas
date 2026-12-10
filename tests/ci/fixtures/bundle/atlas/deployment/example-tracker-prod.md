@@ -15,6 +15,7 @@ region: eu-west-1
 cluster: example-ground-eks
 namespace: tracker
 release: example-tracker
+url: "https://tracker.example.com"
 endpoints:
   - "198.51.100.20:443"
   - "https://tracker-internal.example.net"
