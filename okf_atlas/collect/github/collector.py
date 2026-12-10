@@ -38,6 +38,7 @@ class Outcome:
         self.replaced = []
         self.owners = Counter()
         self.excluded_with_entity = []
+        self.skipped_with_entity = []   # (forge_id, reason): other skipped repositories with an entity
 
     def count(self, reason: str) -> int:
         return sum(1 for s in self.skips if s.reason == reason)
@@ -55,16 +56,19 @@ def owner_of(resource: str, host: str):
     return parts[0] if len(parts) == 2 and parts[0] else None
 
 
-def _scope(forge: str, host: str, owners, excluded: dict):
+def _scope(forge: str, host: str, owners, excluded: dict, skipped=frozenset()):
     """The existing entities the run covers for the not-seen report: those of
-    this forge and of the owners read, minus the excluded repositories."""
+    this forge and of the owners read, minus the excluded repositories and
+    the repositories the run listed but skipped. `skipped` is read when the
+    run applies, so the caller may fill it after building the predicate."""
     wanted = {o.lower() for o in owners}
 
     def pred(ent) -> bool:
         if ent.data.get("forge") != forge:
             return False
-        if entities.key_part(ent.data.get("forge_id")) in excluded:
-            return False
+        key = entities.key_part(ent.data.get("forge_id"))
+        if key in excluded or key in skipped:
+            return False            # the forge returned it: it is not "not seen"
         owner = owner_of(ent.data.get("resource", ""), host)
         return owner is not None and owner.lower() in wanted
     return pred
@@ -81,8 +85,9 @@ def collect_repos(data: dict, *, atlas_dir, forge: str, host: str, owners,
     repos = sorted(data["repos"], key=lambda r: r["id"] if isinstance(r.get("id"), int) else -1)
     out = Outcome()
     out.listed = len(repos)
+    skipped_ids = set()     # filled below, read by the scope when the run applies
     run = Run("github", atlas_dir=atlas_dir, schemas_dir=schemas_dir, run_at=run_at,
-              scope={"repo": _scope(forge, host, owners, config.excluded)})
+              scope={"repo": _scope(forge, host, owners, config.excluded, skipped_ids)})
     existing = {entities.key_part(e.data.get("forge_id"))
                 for e in entities.load_type(atlas_dir, "repo") if e.data.get("forge") == forge}
     out.excluded_with_entity = sorted(i for i in config.excluded if i in existing)
@@ -113,6 +118,10 @@ def collect_repos(data: dict, *, atlas_dir, forge: str, host: str, owners,
         out.owners[m.owner] += 1
         created_by[m.new_id] = m
 
+    skipped_ids.update(s.forge_id for s in out.skips)
+    out.skipped_with_entity = [(s.forge_id, s.reason) for s in out.skips
+                               if s.forge_id in existing and s.reason != mapping.EXCLUDED
+                               and s.reason not in mapping.ERROR_REASONS]
     report = run.apply(dry_run=dry_run)
     tr = report.t("repo")
     for s in out.skips:
@@ -121,6 +130,9 @@ def collect_repos(data: dict, *, atlas_dir, forge: str, host: str, owners,
     for i in out.excluded_with_entity:
         tr.warnings.append(f"forge_id={i}: excluded by collect/github/exclude.json but an "
                            "entity exists; left untouched and not reported as not seen")
+    for i, reason in out.skipped_with_entity:
+        tr.warnings.append(f"forge_id={i}: not collected ({reason}) but an entity exists; "
+                           "left untouched and not reported as not seen")
     for new_id in tr.created:
         m = created_by.get(new_id)
         for field, rule in (m.replaced if m else ()):

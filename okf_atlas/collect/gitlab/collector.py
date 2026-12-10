@@ -37,22 +37,26 @@ class Outcome:
         self.not_persons_left_out = 0   # not-person-names.json
         self.users_listed = True
         self.excluded_with_entity = []  # gitlab_id of excluded projects that have an entity
+        self.skipped_with_entity = []   # (gitlab_id, reason): other skipped projects with an entity
         self.kind_deduced = 0           # created entities whose kind came from kind-by-group.json
 
     def count(self, reason: str) -> int:
         return sum(1 for s in self.skips if s.reason == reason)
 
 
-def _scope(host: str, group, excluded: dict):
+def _scope(host: str, group, excluded: dict, skipped=frozenset()):
     """Which existing entities the run covers for the not-seen report: those of
-    `group` (every one without it), minus those of excluded projects."""
+    `group` (every one without it), minus those of excluded projects and of
+    the projects the run listed but skipped. `skipped` is read when the run
+    applies, so the caller may fill it after building the predicate."""
     in_group = mapping.in_group(host, group) if group else None
 
     def pred(ent) -> bool:
         if ent.data.get("forge") != mapping.FORGE:
             return False            # a repository of another forge: not this run's
-        if entities.key_part(ent.data.get("forge_id")) in excluded:
-            return False
+        key = entities.key_part(ent.data.get("forge_id"))
+        if key in excluded or key in skipped:
+            return False            # GitLab returned it: it is not "not seen"
         return in_group is None or in_group(ent)
     return pred
 
@@ -76,8 +80,9 @@ def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
     out.names, out.names_left_out, out.not_persons_left_out = (len(names), deny.organisation,
                                                                deny.not_persons)
 
+    skipped_ids = set()     # filled below, read by the scope when the run applies
     run = Run("gitlab", atlas_dir=atlas_dir, schemas_dir=schemas_dir, run_at=run_at,
-              person_names=names, scope={"repo": _scope(host, group, config.excluded)})
+              person_names=names, scope={"repo": _scope(host, group, config.excluded, skipped_ids)})
     existing = {entities.key_part(e.data.get("forge_id"))
                 for e in entities.load_type(atlas_dir, "repo")
                 if e.data.get("forge") == mapping.FORGE}
@@ -112,6 +117,10 @@ def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
         out.groups[m.top_group] += 1
         created_by[m.new_id] = m
 
+    skipped_ids.update(s.gitlab_id for s in out.skips)
+    out.skipped_with_entity = [(s.gitlab_id, s.reason) for s in out.skips
+                               if s.gitlab_id in existing and s.reason != mapping.EXCLUDED
+                               and s.reason not in mapping.ERROR_REASONS]
     report = run.apply(dry_run=dry_run)
     tr = report.t("repo")
     for s in out.skips:
@@ -120,6 +129,9 @@ def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
     for gid in out.excluded_with_entity:
         tr.warnings.append(f"gitlab_id={gid}: excluded by collect/gitlab/exclude.json but an "
                            "entity exists; left untouched and not reported as not seen")
+    for gid, reason in out.skipped_with_entity:
+        tr.warnings.append(f"gitlab_id={gid}: not collected ({reason}) but an entity exists; "
+                           "left untouched and not reported as not seen")
     for new_id in tr.created:
         m = created_by.get(new_id)
         out.kind_deduced += bool(m and m.kind_group)

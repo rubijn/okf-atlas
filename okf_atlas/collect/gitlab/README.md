@@ -66,6 +66,8 @@ All `GET`, through `glab api --method GET`; the endpoint is checked against an a
 | ID, `resource`, `default_branch` or source refused by redaction | project skipped, reported as an error with its GitLab project ID, the field and the rule, never the value |
 | two projects giving the same slug | reported as a collision (error); an admin picks the slugs |
 
+A skipped project is never also reported as not seen: GitLab returned it. A project skipped on error appears once, in the skipped list. A project not collected for another reason (personal namespace, pending deletion) whose entity exists is left untouched and named in a warning by GitLab project ID only. Only an entity whose project GitLab no longer returns is not seen.
+
 The person-name deny list is the display name and username of every non-bot user, plus personal namespace names, in memory only. An entry that names the organisation (a label of the host or a top-level group path) is left out, since it would refuse every URL, and so is an entry of `not-person-names.json`.
 
 ## Data files

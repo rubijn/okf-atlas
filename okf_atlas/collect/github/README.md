@@ -29,6 +29,6 @@ Without a token only public repositories can be read, at the unauthenticated rat
 
 ## What is not collected
 
-Forks, private repositories without `include_private`, user-account repositories without `personal_namespaces: "collect"`, repositories listed in the atlas's `collect/github/exclude.json`, and new empty repositories (no default branch). Archived repositories are collected, `archived: true`, and a new entity starts as `lifecycle: legacy`, listed in `unconfirmed`.
+Forks, private repositories without `include_private`, user-account repositories without `personal_namespaces: "collect"`, repositories listed in the atlas's `collect/github/exclude.json`, and new empty repositories (no default branch). A skipped repository is never also reported as not seen: the forge returned it. An existing entity of a skipped repository is left untouched, and the run names it in a warning by repository ID only (or in the skipped list, on a redaction or schema error). Archived repositories are collected, `archived: true`, and a new entity starts as `lifecycle: legacy`, listed in `unconfirmed`.
 
 Then, as for every collection: `atlas index && atlas validate && atlas scan`, and a merge request with the `atlas/log.md` entry.

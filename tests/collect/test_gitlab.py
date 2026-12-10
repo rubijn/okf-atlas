@@ -306,6 +306,36 @@ class CollectorTests(unittest.TestCase):
         self.assertTrue(rep.has_errors())
         self.assertNotIn("jane", (rep.summary() + entry).lower())
 
+    def test_skipped_project_with_entity_is_not_also_not_seen(self):
+        # A project skipped on error (here its new path matches the person-name
+        # deny list) is reported once, as skipped, never also as not seen.
+        self.collect(data(project(5, "example-group/fine"), project(6, "example-group/other")))
+        rep, out, entry = self.collect(data(project(5, "example-group/jane-example-tests"),
+                                            project(6, "example-group/other")), run_at=LATER)
+        tr = rep.t("repo")
+        self.assertEqual(tr.skipped, [("gitlab_id=5", "redaction: field id, rule person-name")])
+        self.assertEqual(tr.not_seen, [])
+        self.assertIn("1 skipped", entry)
+        self.assertNotIn("not found in the source", entry)
+        self.assertNotIn("jane", (rep.summary() + entry).lower())
+        self.assertTrue(self.atlas.exists("repo/example-group/fine"))
+
+    def test_not_collected_project_with_entity_is_a_warning_not_not_seen(self):
+        self.collect(data(project(7, "example-group/old-tool")))
+        before = self.atlas.read("repo/example-group/old-tool")
+        rep, out, _ = self.collect(
+            data(project(7, "example-group/old-tool-deletion_scheduled-7")), run_at=LATER)
+        tr = rep.t("repo")
+        self.assertEqual(tr.not_seen, [])
+        self.assertFalse(rep.has_errors())
+        self.assertEqual(out.skipped_with_entity, [(7, mapping.PENDING_DELETION)])
+        self.assertEqual(tr.warnings, ["gitlab_id=7: not collected (pending-deletion) but an "
+                                       "entity exists; left untouched and not reported as not seen"])
+        self.assertEqual(self.atlas.read("repo/example-group/old-tool"), before)
+        # A project GitLab no longer returns at all is still not seen.
+        rep, _, _ = self.collect(data(), run_at=LATER)
+        self.assertEqual(rep.t("repo").not_seen, ["repo/example-group/old-tool"])
+
     def test_empty_repository(self):
         rep, out, _ = self.collect(data(project(7, "example-group/empty", default_branch=None)))
         self.assertEqual(rep.t("repo").created, [])

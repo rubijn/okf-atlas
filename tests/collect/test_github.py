@@ -214,6 +214,15 @@ class CollectorTests(unittest.TestCase):
         rep, _, _ = self.collect(data(), run_at=LATER)
         self.assertEqual(rep.t("repo").not_seen, [f"repo/{ORG}/fleetboard"])
 
+    def test_skipped_repository_with_entity_is_not_also_not_seen(self):
+        self.collect(data(repo(11, f"{ORG}/fleetboard", description="Fleet view.")))
+        rep, out, _ = self.collect(data(repo(11, f"{ORG}/fleetboard", fork=True)), run_at=LATER)
+        tr = rep.t("repo")
+        self.assertEqual(tr.not_seen, [])
+        self.assertEqual(out.skipped_with_entity, [(11, mapping.FORK)])
+        self.assertEqual(tr.warnings, ["forge_id=11: not collected (fork) but an entity exists; "
+                                       "left untouched and not reported as not seen"])
+
     def test_owner_of(self):
         self.assertEqual(owner_of(f"https://{HOST}/{ORG}/x", HOST), ORG)
         self.assertIsNone(owner_of("https://gitlab.example.com/example-group/x", HOST))
