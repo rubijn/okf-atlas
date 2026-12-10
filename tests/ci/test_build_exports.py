@@ -151,8 +151,9 @@ class FixtureExportTests(unittest.TestCase):
         dep = records(self.public, "deployment")["deployment/example-tracker-prod"]
         self.assertEqual(set(dep["fields"]), {
             "type", "title", "description", "status", "lifecycle", "owner", "of",
-            "environment", "runtime", "account", "region", "unconfirmed", "stale_after",
+            "environment", "runtime", "account", "region", "url", "unconfirmed", "stale_after",
             "verified_at"})
+        self.assertEqual(dep["fields"]["url"], "https://tracker.example.com")
         acct = records(self.public, "cloud-account")["cloud-account/example-ground-prod"]
         self.assertNotIn("account_id", acct["fields"])
         self.assertEqual(acct["fields"]["account_name"], "example-ground-prod")
