@@ -50,6 +50,24 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(c.stale_label, "example-stale")
         self.assertIs(c.second_admin, False)
 
+    def test_gitlab_groups_and_users(self):
+        data = copy.deepcopy(GOOD)
+        data["forges"]["gitlab"].update(groups=["example-group", "other/sub.group"])
+        f = self.parse(data).forges["gitlab"]
+        self.assertEqual((f.groups, f.users), (("example-group", "other/sub.group"), ()))
+        data["forges"]["gitlab"].update(users=["example-user"], personal_namespaces="collect")
+        f = self.parse(data).forges["gitlab"]
+        self.assertEqual((f.users, f.personal_namespaces), (("example-user",), "collect"))
+        self.assertEqual(self.parse(GOOD).forges["gitlab"].groups, ())
+        gl = lambda **kw: (lambda d: d["forges"]["gitlab"].update(**kw))
+        self.bad(gl(users=["example-user"]), "collect exactly when users")
+        self.bad(gl(personal_namespaces="collect"), "collect exactly when users")
+        self.bad(gl(groups="example-group"), "groups: must be a list")
+        self.bad(gl(groups=["a b"]), "groups[0]")
+        self.bad(gl(groups=["/example-group"]), "groups[0]")
+        self.bad(gl(groups=["Example", "example"]), "duplicate")
+        self.bad(gl(users=["a/b"], personal_namespaces="collect"), "users[0]")
+
     def test_missing_and_unknown_keys(self):
         self.bad(lambda d: d.pop("name"), "missing key(s): name")
         self.bad(lambda d: d.update(extra=1), "unknown key(s): extra")

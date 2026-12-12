@@ -143,6 +143,16 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(s.detail, "field default_branch, rule person-name")
         self.assertNotIn("jane", s.text().lower())
 
+    def test_personal_namespace_collected_by_choice(self):
+        p = project(5, "example-user/sandbox", kind="user")
+        m = mapping.map_project(p, archived=False, personal="collect")
+        self.assertEqual((m.new_id, m.top_group), ("repo/example-user/sandbox", "example-user"))
+        # Its name is then not a person name to refuse: it is in every ID and URL.
+        names, left_out, _ = mapping.person_names(None, [p], HOST, personal="collect")
+        self.assertEqual((names, left_out), (frozenset(), 2))   # its name and its path
+        names, _, _ = mapping.person_names(None, [p], HOST)
+        self.assertEqual(names, frozenset({"example-user"}))
+
     def test_person_names(self):
         names, left_out, not_persons = mapping.person_names(
             USERS, [project(1, "example-group/a"), project(2, "solo-user/x", kind="user")], HOST)
@@ -360,6 +370,22 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(d["resource"], f"https://{HOST}/example-group/platform/Fleet_Board")
         self.assertEqual(d["title"], "fleetboard")  # initial field: not rewritten on update
 
+    def test_configured_groups_and_users(self):
+        d = data(project(1, "example-group/a"), project(2, "example-user/x", kind="user"),
+                 users=None)
+        scope = ("example-group", "example-user")
+        rep, out, entry = self.collect(d, personal="collect", namespaces=scope)
+        self.assertEqual(sorted(rep.t("repo").created),
+                         ["repo/example-group/a", "repo/example-user/x"])
+        self.assertEqual(out.count(mapping.PERSONAL), 0)
+        self.assertIn("the groups and users of atlas.json", entry)
+        self.assertIn("users not listed", describe(out))
+        # An entity outside the configured namespaces is not this run's to report.
+        self.collect(data(project(3, "other-group/b")), run_at=LATER)
+        rep, _, _ = self.collect(data(project(1, "example-group/a"), users=None),
+                                 personal="collect", namespaces=scope, run_at=LATER)
+        self.assertEqual(rep.t("repo").not_seen, ["repo/example-user/x"])
+
     def test_group_scope(self):
         self.collect(data(project(1, "example-group/a"), project(2, "other-group/b")))
         rep, _, entry = self.collect(data(project(1, "example-group/a")), group="example-group",
@@ -504,6 +530,27 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(len(cmd), 5)
             self.assertEqual(host, HOST)
         self.assertTrue(calls[0][0][4].startswith("groups/example-group%2Fsub/projects?simple=true"))
+
+    def test_fetch_reads_only_the_configured_groups_and_users(self):
+        calls = []
+
+        def fake_get_all(endpoint, params):
+            calls.append((endpoint, params.get("archived")))
+            if params.get("archived"):
+                return [{"id": 2}] if endpoint.startswith("groups/") else []
+            return [{"id": 1}, {"id": 2}] if endpoint.startswith("groups/") else [{"id": 2}, {"id": 3}]
+
+        gl = api.GitLab(HOST)
+        with mock.patch.object(gl, "get_all", fake_get_all):
+            d = api.fetch(gl, None, ("example-group/sub",), ("example-user",))
+        self.assertEqual([p["id"] for p in d["projects"]], [1, 2, 3])
+        self.assertEqual(d["archived_ids"], {2})
+        self.assertIsNone(d["users"])       # the users of a shared host are never listed
+        self.assertEqual([c[0] for c in calls],
+                         ["groups/example-group%2Fsub/projects"] * 2 + ["users/example-user/projects"] * 2)
+        for ep in ("users/example-user/projects?simple=true", "users?page=1"):
+            self.assertTrue(api._ALLOWED.match(ep))
+        self.assertFalse(api._ALLOWED.match("users/example-user/keys?page=1"))
 
     def test_failure_is_raised_without_body(self):
         def fake_run(cmd, **kw):

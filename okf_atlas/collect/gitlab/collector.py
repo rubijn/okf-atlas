@@ -4,6 +4,9 @@
     atlas collect gitlab                        # every group, writes atlas/
     atlas collect gitlab --group example-group       # one group and its subgroups
 
+When the forge entry of atlas.json lists `groups` or `users`, "every group"
+means those groups (with their subgroups) and those users' own projects.
+
 Fetching (`api.fetch`) is separate from the run (`collect_projects`), which
 takes the fetched data and is tested without network.
 """
@@ -44,12 +47,14 @@ class Outcome:
         return sum(1 for s in self.skips if s.reason == reason)
 
 
-def _scope(host: str, group, excluded: dict, skipped=frozenset()):
+def _scope(host: str, group, excluded: dict, skipped=frozenset(), namespaces=()):
     """Which existing entities the run covers for the not-seen report: those of
-    `group` (every one without it), minus those of excluded projects and of
-    the projects the run listed but skipped. `skipped` is read when the run
+    `group`, else those of `namespaces` (the groups and users of the forge
+    entry), else every one; minus those of excluded projects and of the
+    projects the run listed but skipped. `skipped` is read when the run
     applies, so the caller may fill it after building the predicate."""
-    in_group = mapping.in_group(host, group) if group else None
+    in_group = (mapping.in_group(host, group) if group
+                else mapping.in_namespaces(host, namespaces) if namespaces else None)
 
     def pred(ent) -> bool:
         if ent.data.get("forge") != mapping.FORGE:
@@ -63,9 +68,11 @@ def _scope(host: str, group, excluded: dict, skipped=frozenset()):
 
 def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
                      run_at=None, dry_run: bool = False, schemas_dir=None, write_log: bool = True,
-                     config: config_mod.Config = None):
+                     config: config_mod.Config = None, personal: str = "skip", namespaces=()):
     """Map and write. `data` is what `api.fetch` returns; `config` defaults to
-    the committed data files (`config.load()`). Returns
+    the committed data files (`config.load()`). `personal` and `namespaces`
+    come from the forge entry: `collect` takes the projects of user accounts,
+    and `namespaces` are the groups and users the run read. Returns
     (report, outcome, log entry text)."""
     if config is None:
         config = config_mod.load(schemas_dir=schemas_dir)
@@ -75,14 +82,15 @@ def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
     out = Outcome()
     out.listed = len(projects)
     out.users_listed = data.get("users") is not None
-    deny = mapping.person_names(data.get("users"), projects, host, config.not_persons)
+    deny = mapping.person_names(data.get("users"), projects, host, config.not_persons, personal)
     names = deny.names
     out.names, out.names_left_out, out.not_persons_left_out = (len(names), deny.organisation,
                                                                deny.not_persons)
 
     skipped_ids = set()     # filled below, read by the scope when the run applies
     run = Run("gitlab", atlas_dir=atlas_dir, schemas_dir=schemas_dir, run_at=run_at,
-              person_names=names, scope={"repo": _scope(host, group, config.excluded, skipped_ids)})
+              person_names=names,
+              scope={"repo": _scope(host, group, config.excluded, skipped_ids, namespaces)})
     existing = {entities.key_part(e.data.get("forge_id"))
                 for e in entities.load_type(atlas_dir, "repo")
                 if e.data.get("forge") == mapping.FORGE}
@@ -93,7 +101,7 @@ def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
         archived = p.get("id") in archived_ids
         out.archived += archived
         m = mapping.map_project(p, archived=archived, names=names, schemas_dir=schemas_dir,
-                                config=config)
+                                config=config, personal=personal)
         if isinstance(m, mapping.Skip):
             out.skips.append(m)
             continue
@@ -158,6 +166,9 @@ def collect_projects(data: dict, *, atlas_dir, host: str, group: str = None,
     if group:
         scope_label = "repo/" + "/".join(ids.gitlab_segment(s) for s in group.strip("/").split("/")) + "/"
         summary = "Refreshed the GitLab repositories of one group and its subgroups."
+    elif namespaces:
+        scope_label = "repo"
+        summary = "Refreshed the GitLab repositories of the groups and users of atlas.json."
     else:
         scope_label = "repo"
         summary = "Refreshed the GitLab repositories of every group."
@@ -185,7 +196,7 @@ def describe(out: Outcome, requests: int = None, seconds: float = None) -> str:
     lines.append(f"  person-name deny list: {out.names} entries in memory, "
                  f"{out.names_left_out} organisation names and {out.not_persons_left_out} "
                  "not-person names left out"
-                 + ("" if out.users_listed else "; users not readable, personal namespaces only"))
+                 + ("" if out.users_listed else "; users not listed, personal namespaces only"))
     if out.groups:
         lines.append("  observed per top-level group: "
                      + ", ".join(f"{g} {n}" for g, n in sorted(out.groups.items())))
@@ -238,8 +249,9 @@ def main(argv=None) -> int:
     if forge is None:
         print(f"error: atlas.json declares no forge `{mapping.FORGE}`", file=sys.stderr)
         return 2
-    # Personal namespaces: `skip` is the only value today (ADR 0005, ADR 0001, decision 7).
+    # `collect` with `users`: an explicit choice of the atlas (ADR 0005, ADR 0001 decision 7).
     host = args.host or forge.host
+    namespaces = () if args.group else tuple(forge.groups) + tuple(forge.users)
     try:
         config = config_mod.load()
     except config_mod.ConfigError as e:
@@ -248,13 +260,15 @@ def main(argv=None) -> int:
     gl = api.GitLab(host)
     start = time.monotonic()
     try:
-        data = api.fetch(gl, args.group)
+        data = api.fetch(gl, args.group, forge.groups, forge.users)
     except api.GitLabError as e:
         print(f"error: {e}; nothing written", file=sys.stderr)
         return 2
     report, out, entry = collect_projects(data, atlas_dir=atlas_dir, host=host,
                                           group=args.group, run_at=args.run_at,
-                                          dry_run=args.dry_run, config=config)
+                                          dry_run=args.dry_run, config=config,
+                                          personal=forge.personal_namespaces,
+                                          namespaces=namespaces)
     del data  # raw API responses never leave memory
     print(report.summary())
     print(describe(out, gl.requests, time.monotonic() - start))

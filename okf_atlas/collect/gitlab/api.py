@@ -27,7 +27,8 @@ TIMEOUT_S = 180
 RETRIES = 2
 
 # Endpoints this module may call; anything else is refused before glab runs.
-_ALLOWED = re.compile(r"^(projects|groups/[^/?]+/projects|users)\?[A-Za-z0-9_=&%.-]*$")
+_ALLOWED = re.compile(r"^(projects|groups/[^/?]+/projects|users/[^/?]+/projects|users)"
+                      r"\?[A-Za-z0-9_=&%.-]*$")
 
 
 class GitLabError(RuntimeError):
@@ -100,10 +101,32 @@ def project_endpoint(group: str = None) -> str:
     return "groups/" + quote(group.strip("/"), safe="") + "/projects"
 
 
-def fetch(api: GitLab, group: str = None) -> dict:
+def user_endpoint(user: str) -> str:
+    """The projects in the namespace of one user account."""
+    return "users/" + quote(user, safe="") + "/projects"
+
+
+def fetch(api: GitLab, group: str = None, groups=(), users=()) -> dict:
     """Everything a run needs, in memory:
     projects (all visible, archived included), the IDs of the archived ones,
-    and the users (for the person-name deny list; None if not readable)."""
+    and the users (for the person-name deny list; None if not readable).
+
+    With `groups` or `users` (the forge entry of atlas.json), only their
+    projects are read: each group with its subgroups, and the projects in each
+    user's own namespace. The users of the host are then not listed: on a
+    shared host they are other people, not members of the organisation."""
+    if group is None and (groups or users):
+        projects, archived_ids, seen = [], set(), set()
+        places = [(project_endpoint(g), {"simple": "true", "include_subgroups": "true",
+                                         "with_shared": "false"}) for g in groups]
+        places += [(user_endpoint(u), {"simple": "true"}) for u in users]
+        for ep, params in places:
+            for p in api.get_all(ep, params):
+                if p.get("id") not in seen:
+                    seen.add(p.get("id"))
+                    projects.append(p)
+            archived_ids.update(p["id"] for p in api.get_all(ep, dict(params, archived="true")))
+        return {"projects": projects, "archived_ids": archived_ids, "users": None}
     ep = project_endpoint(group)
     params = {"simple": "true"}
     if group is not None:

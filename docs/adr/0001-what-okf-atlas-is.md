@@ -95,6 +95,10 @@ The tooling that builds such an atlas (validator, secret scan, index, exports, c
 
 Decision 7 gains a second forge type. A `forges` entry of `type: github` also takes `owners`, the user and organisation logins whose repositories are read (required, at least one), and `include_private` (optional, default `false`, ADR 0005). `personal_namespaces` accepts `collect` as well as `skip` (ADR 0005); the GitLab collector supports `skip` only, and a GitLab entry with `collect` is refused.
 
+### 2026-12-12 — Groups and users of a forge of type `gitlab`
+
+A `forges` entry of `type: gitlab` takes two optional lists: `groups`, the groups to read by full path, each with its subgroups, and `users`, the usernames whose own projects are read. With neither, the collector reads every project its account sees on the host, which suits an instance that belongs to the organisation. With either, it reads only those, which a shared host such as a public GitLab needs. `personal_namespaces` is `collect` exactly when `users` is not empty (ADR 0005, amendment of 2026-12-08): the sentence of the amendment above that refuses `collect` on a GitLab entry no longer holds.
+
 ### 2026-12-08 — The Claude plugin `atlas`
 
 Decision 4 gains the Claude Code plugin `atlas`, in `plugins/atlas/` of the engine repository and versioned with it. It holds one copy of each agent skill that works on an atlas: `/atlas:repos` (the clone map of ADR 0010), the agent `repo-to-atlas` and `/atlas:repo-onboard`. Each finds its atlas as decision 6 says, or through the linked repositories of the nearest `context.json`, and reads its values from `atlas.json`. The engine repository is also a plugin marketplace (`.claude-plugin/marketplace.json`); an organisation's marketplace may list the plugin from it.
