@@ -25,13 +25,19 @@ _REGION = re.compile(r"^[a-z]{2}(?:-[a-z]+)+-\d$")
 _FORGE_TYPES = ("gitlab", "github")
 # `collect` takes the projects of personal (user) namespaces too: an explicit
 # choice of an atlas of personal projects (ADR 0005, amendment of 2026-12-08).
-# The GitLab collector supports `skip` only.
+# On a GitLab forge, `collect` needs `users`: the accounts whose projects are read.
 _PERSONAL_NAMESPACES = ("skip", "collect")
 _OWNER = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")   # a GitHub user or organisation login
+_GL_NAME = r"[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?"
+_GL_GROUP = re.compile(rf"^{_GL_NAME}(?:/{_GL_NAME})*$")       # a GitLab group, full path
+_GL_USER = re.compile(rf"^{_GL_NAME}$")                        # a GitLab username
 
 _KEYS = {"atlas_config", "name", "citation_prefix", "forges", "defaults", "collectors",
          "migration_sources", "stale", "review"}
 _FORGE_KEYS = {"type", "host", "personal_namespaces"}
+# GitLab only, both optional: the groups (with their subgroups) and the user accounts to read.
+# With neither, every project the account sees on the host is read.
+_GITLAB_KEYS = _FORGE_KEYS | {"groups", "users"}
 # GitHub only: the owners to read, and whether private repositories are collected.
 _GITHUB_KEYS = _FORGE_KEYS | {"owners", "include_private"}
 _DEFAULT_KEYS = {"owner", "owner_source", "aws_region"}
@@ -48,6 +54,8 @@ class Forge(NamedTuple):
     personal_namespaces: str
     owners: tuple = ()             # GitHub: user and organisation logins to read
     include_private: bool = False  # GitHub: private repositories are collected too
+    groups: tuple = ()             # GitLab: groups to read, full paths; subgroups included
+    users: tuple = ()              # GitLab: usernames whose own projects are read
 
 
 class Config(NamedTuple):
@@ -92,6 +100,16 @@ def _names(where: str, value: Any) -> tuple:
     return out
 
 
+def _distinct(where: str, value: Any, pattern: re.Pattern) -> tuple:
+    """A list, possibly empty, of distinct names (compared without case)."""
+    if not isinstance(value, list):
+        raise ConfigError(f"{where}: must be a list")
+    out = tuple(_str(f"{where}[{i}]", v, pattern) for i, v in enumerate(value))
+    if len({v.lower() for v in out}) != len(out):
+        raise ConfigError(f"{where}: duplicate value")
+    return out
+
+
 def parse(data: Any, root: Path) -> Config:
     """Check `data`, the parsed `atlas.json` of `root`, and return its values."""
     d = _keys(FILE, data, _KEYS)
@@ -110,13 +128,17 @@ def parse(data: Any, root: Path) -> Config:
         if ftype == "github":
             f = _keys(where, {"include_private": False, **f}, _GITHUB_KEYS)
         else:
-            f = _keys(where, f, _FORGE_KEYS)
+            f = _keys(where, {"groups": [], "users": [], **f}, _GITLAB_KEYS)
         if f["personal_namespaces"] not in _PERSONAL_NAMESPACES:
             raise ConfigError(f"{where}.personal_namespaces: must be one of "
                               f"{', '.join(_PERSONAL_NAMESPACES)}")
-        if ftype == "gitlab" and f["personal_namespaces"] != "skip":
-            raise ConfigError(f"{where}.personal_namespaces: the GitLab collector supports "
-                              "skip only")
+        groups, users = (), ()
+        if ftype == "gitlab":
+            groups = _distinct(f"{where}.groups", f["groups"], _GL_GROUP)
+            users = _distinct(f"{where}.users", f["users"], _GL_USER)
+            if (f["personal_namespaces"] == "collect") != bool(users):
+                raise ConfigError(f"{where}: personal_namespaces is collect exactly when users "
+                                  "lists the accounts to read")
         owners = ()
         if ftype == "github":
             owners = tuple(_str(f"{where}.owners[{i}]", o, _OWNER)
@@ -126,7 +148,8 @@ def parse(data: Any, root: Path) -> Config:
             if not isinstance(f["include_private"], bool):
                 raise ConfigError(f"{where}.include_private: must be true or false")
         forges[key] = Forge(ftype, _str(f"{where}.host", f["host"], _HOST),
-                            f["personal_namespaces"], owners, f.get("include_private", False))
+                            f["personal_namespaces"], owners, f.get("include_private", False),
+                            groups, users)
     defaults = _keys(f"{FILE}: defaults", d["defaults"], _DEFAULT_KEYS)
     source = _keys(f"{FILE}: defaults.owner_source", defaults["owner_source"], _SOURCE_KEYS)
     for k in _SOURCE_KEYS:

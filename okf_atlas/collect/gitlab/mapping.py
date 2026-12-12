@@ -8,7 +8,10 @@ name, so it can be printed and logged.
 Decisions (collect/gitlab/README.md, ADR 0007 amendment of 2026-11-13):
 
 * projects listed in `exclude.json` are not collected (`config.py`);
-* personal (user) namespaces are not collected (personal data, ADR 0005);
+* personal (user) namespaces are not collected (personal data, ADR 0005),
+  unless the forge sets `personal_namespaces: "collect"` and names the
+  accounts in `users` (ADR 0005, amendment of 2026-12-08): their names are
+  then not on the person-name deny list;
 * projects pending deletion (GitLab renames them `<path>-deletion_scheduled-<id>`)
   are not collected; an existing entity then shows in the not-seen list;
 * archived projects are collected, `archived: true`, and a new entity starts
@@ -94,7 +97,7 @@ class DenyList(NamedTuple):
 
 
 def person_names(users: Optional[list], projects: list, host: str,
-                 not_persons: Iterable[str] = ()) -> DenyList:
+                 not_persons: Iterable[str] = (), personal: str = "skip") -> DenyList:
     """The person-name deny list and how many entries were left out.
 
     The deny list is the display name and username of every non-bot user the
@@ -103,11 +106,18 @@ def person_names(users: Optional[list], projects: list, host: str,
     when it equals a label of the GitLab host or a top-level group path (it
     names the organisation, a shared account, not a person, and would refuse
     every URL and ID), or a name of `not-person-names.json` (a service account
-    or a tool name). Kept in memory only."""
+    or a tool name). Kept in memory only.
+
+    With `personal` set to `collect`, a personal namespace is collected by an
+    explicit choice of the atlas: its name is left out like a group path."""
     excluded = host_tokens(host)
     for p in projects:
         if not is_personal(p):
             excluded.add(_norm(str(p.get("path_with_namespace", "")).split("/")[0]))
+        elif personal == "collect":
+            ns = p.get("namespace") or {}
+            excluded.update(_norm(str(ns.get(k) or "")) for k in ("name", "path"))
+    excluded.discard("")
     allowed = {_norm(n) for n in not_persons}
     names, left_out, not_person = set(), 0, 0
 
@@ -157,11 +167,17 @@ def project_path(resource: str, host: str) -> Optional[str]:
 def in_group(host: str, group: str) -> Callable:
     """Scope predicate for `--group`: the entity's `resource` is in `group`
     or one of its subgroups (case-insensitive, as GitLab paths are)."""
-    prefix = group.strip("/").lower() + "/"
+    return in_namespaces(host, [group])
+
+
+def in_namespaces(host: str, namespaces: Iterable[str]) -> Callable:
+    """Scope predicate: the entity's `resource` is in one of `namespaces`
+    (groups with their subgroups, or user accounts)."""
+    prefixes = tuple(n.strip("/").lower() + "/" for n in namespaces)
 
     def pred(ent) -> bool:
         path = project_path(ent.data.get("resource", ""), host)
-        return path is not None and path.lower().startswith(prefix)
+        return path is not None and path.lower().startswith(prefixes)
     return pred
 
 
@@ -174,13 +190,14 @@ def _refused(field: str, value, names, publishable: bool) -> Optional[str]:
 
 
 def map_project(p: dict, *, archived: bool, names: Iterable[str] = (),
-                schemas_dir=None, config: config_mod.Config = config_mod.EMPTY) -> Union[Mapped, Skip]:
+                schemas_dir=None, config: config_mod.Config = config_mod.EMPTY,
+                personal: str = "skip") -> Union[Mapped, Skip]:
     gid = p.get("id")
     if not isinstance(gid, int) or isinstance(gid, bool):
         return Skip(gid, INVALID, "no integer project ID")
     if gid in config.excluded:
         return Skip(gid, EXCLUDED)
-    if is_personal(p):
+    if is_personal(p) and personal != "collect":
         return Skip(gid, PERSONAL)
     if is_pending_deletion(p):
         return Skip(gid, PENDING_DELETION)

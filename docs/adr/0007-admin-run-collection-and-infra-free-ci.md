@@ -101,6 +101,14 @@ Replaces item 4 of the amendment of 2026-11-13.
 
 In decision 3, the natural key of `repo` is the pair (`forge`, `forge_id`) (ADR 0011). Every forge collector (GitLab, GitHub) follows the same rules and the same key, and only considers entities of its own forge.
 
+### 2026-12-12 — The GitLab collector on a shared host
+
+When the forge entry lists `groups` or `users` (ADR 0001, amendment of 2026-12-12), `atlas collect gitlab` reads `groups/<path>/projects` for each group, subgroups included, and `users/<username>/projects` for each user, GET only. It then follows the rules of the amendment of 2026-11-13, with these differences:
+
+1. The users of the host are not listed. On a shared host they are other people, so the person-name deny list holds only the personal namespaces seen in the projects.
+2. The projects of the listed users are collected, and their usernames are left out of the deny list, as a group path is: they are in every ID and URL of those projects (ADR 0005, amendment of 2026-12-08).
+3. An entity outside the listed groups and users is not reported as not seen.
+
 ### 2026-12-08 — The GitHub collector
 
 `atlas collect github` reads the repositories of the `owners` of the forge entry of `type: github` (ADR 0001, amendment of 2026-12-08), GET only, with an optional read-only fine-grained token from `$ATLAS_GITHUB_TOKEN` (never written anywhere; redirects refused). It follows decisions 1 to 9 and the GitLab rules of the amendment of 2026-11-13, with these differences:

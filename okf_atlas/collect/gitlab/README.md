@@ -7,6 +7,22 @@ Collector of `repo` entities from the GitLab API of the host named in `atlas.jso
 - Python 3 (standard library only) and `glab`, logged in to the host with your own read-only token. The collector sets `GITLAB_HOST` for glab and never reads the token, glab's configuration or `.env`.
 - An account that sees every project you want collected. With an administrator account, every project of the instance is listed.
 
+## Which projects are read
+
+By default, every project the account sees on the host: right for an instance that belongs to the organisation. On a shared host, list what to read in the forge entry of `atlas.json` (ADR 0001, amendment of 2026-12-12):
+
+```json
+"gitlab": {
+  "type": "gitlab",
+  "host": "gitlab.example.com",
+  "groups": ["example-group", "other-group"],
+  "users": ["example-user"],
+  "personal_namespaces": "collect"
+}
+```
+
+`groups` are read with their subgroups. `users` are the accounts whose own projects are read; `personal_namespaces` is `collect` exactly when `users` is not empty. With either list, "every group" below means those groups and users, the users of the host are not listed, and an entity outside them is not reported as not seen.
+
 ## Commands
 
 Run from the repository root.
@@ -33,7 +49,8 @@ All `GET`, through `glab api --method GET`; the endpoint is checked against an a
 |---|---|
 | `projects?simple=true` (or `groups/<path>/projects?simple=true&include_subgroups=true&with_shared=false`) | every project |
 | the same with `archived=true` | which projects are archived (`simple` omits the flag) |
-| `users?exclude_internal=true` | the person-name deny list for redaction |
+| `users/<username>/projects?simple=true`, and the same with `archived=true` | the own projects of each user of the forge entry |
+| `users?exclude_internal=true` | the person-name deny list for redaction; not called when the forge entry lists `groups` or `users` |
 
 `simple=true` is on purpose: the full representation that an administrator receives carries the runner registration token and the import URL. Responses stay in memory; nothing is cached on disk.
 
@@ -59,7 +76,7 @@ All `GET`, through `glab api --method GET`; the endpoint is checked against an a
 | case | effect |
 |---|---|
 | project listed in `exclude.json` | not collected, counted as excluded (not an error); an existing entity with that `forge_id` (forge `gitlab`) is left untouched, not reported as not seen, and named in a warning by GitLab project ID only |
-| project in a personal (user) namespace | not collected, counted; the user name is never printed |
+| project in a personal (user) namespace | not collected, counted; the user name is never printed. With `personal_namespaces: "collect"`, the projects of the listed `users` are collected and their username shows in IDs, URLs and the per-group counts |
 | project pending deletion (`-deletion_scheduled-<id>` in its path) | not collected, counted |
 | new empty project (no default branch; the field is required and has no `unknown` value) | not collected, counted; an existing entity keeps its value |
 | description or title refused by redaction | a neutral value is seeded instead and listed in `unconfirmed`; the report gives the entity ID and the rule |
