@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from okf_atlas import __version__ as ENGINE_VERSION
+from okf_atlas.ci.lib import zones
 
 ENV = "OKF_ATLAS_HOME"
 DEFAULT = Path("~/.config/okf-atlas")
@@ -36,7 +37,8 @@ STALE_AFTER = timedelta(days=7)
 INSTALLED = "installed.json"
 LOCAL_REPOS = "local-repos.json"
 POINTER_KEY = "$moved_to"      # the one-line pointer left at an atlas root (ADR 0012 §5)
-RESERVED = {"okf", "versions", "current"}
+RESERVED = {"okf", "versions", "current", "links"}
+LINKS = "links"                # <home>/links/<name>/: installed link layers
 
 _KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")          # the `name` rule of atlas.json
 _VERSION = re.compile(r"^([0-9]{4})\.([0-9]{2})\.([0-9]{2})\.([1-9][0-9]*)$")
@@ -246,6 +248,18 @@ def parse_source(text: str, channel: Optional[str] = None, profile: Optional[str
     """
     if channel is not None and channel not in CHANNELS:
         raise HomeError(f"--channel {channel!r}: one of {', '.join(CHANNELS)}")
+    scheme, base = parse_location(text, profile, must_be_dir=True)
+    last = base.rstrip("/").rsplit("/", 1)[-1]
+    if last in CHANNELS:
+        if channel and channel != last:
+            raise HomeError(f"--channel {channel} but the source is the {last} folder")
+        return Source(scheme, base.rstrip("/"), last, profile)
+    channel = channel or "private"
+    return Source(scheme, f"{base.rstrip('/')}/{channel}", channel, profile)
+
+
+def parse_location(text: str, profile: Optional[str] = None, must_be_dir: bool = False) -> tuple:
+    """(scheme, normalised URL) of a path, `file://`, `s3://` or `https://` location."""
     parsed = urllib.parse.urlparse(text)
     scheme = parsed.scheme.lower()
     if scheme in ("", "file") or (len(scheme) == 1 and os.name == "nt"):
@@ -253,8 +267,10 @@ def parse_source(text: str, channel: Optional[str] = None, profile: Optional[str
         if scheme == "file" and parsed.netloc not in ("", "localhost"):
             raise HomeError(f"{text}: a file:// source names a local folder (file:///path)")
         path = Path(raw).expanduser().absolute()
-        if not path.is_dir():
+        if must_be_dir and not path.is_dir():
             raise HomeError(f"{path}: not a folder (run `atlas exports` in the atlas first)")
+        if not must_be_dir and not path.exists():
+            raise HomeError(f"{path}: not found")
         scheme, base = "file", path.as_uri()
     elif scheme == "s3":
         if not parsed.netloc:
@@ -268,13 +284,7 @@ def parse_source(text: str, channel: Optional[str] = None, profile: Optional[str
         raise HomeError(f"{text}: unsupported source; use file://, s3:// or https://")
     if profile and scheme != "s3":
         raise HomeError("--profile applies to an s3:// source only")
-    last = base.rstrip("/").rsplit("/", 1)[-1]
-    if last in CHANNELS:
-        if channel and channel != last:
-            raise HomeError(f"--channel {channel} but the source is the {last} folder")
-        return Source(scheme, base.rstrip("/"), last, profile)
-    channel = channel or "private"
-    return Source(scheme, f"{base.rstrip('/')}/{channel}", channel, profile)
+    return scheme, base
 
 
 # --- verification and extraction ----------------------------------------------------------
@@ -308,6 +318,11 @@ def check_descriptor(desc: object, channel: str, version: Optional[str]) -> dict
     if not isinstance(desc.get("archive_sha256"), str) or not re.match(r"^[0-9a-f]{64}$",
                                                                        desc["archive_sha256"]):
         raise HomeError("descriptor: archive_sha256 is not 64 hex digits")
+    if "zone" in desc:
+        try:
+            zones.parse("descriptor: zone", desc["zone"])
+        except zones.ZoneError as e:
+            raise HomeError(str(e)) from None
     return desc
 
 
@@ -369,8 +384,8 @@ def check_manifest(tree: Path, desc: dict) -> dict:
         raise HomeError("archive: no readable manifest.json") from None
     if man.get("format") != FORMAT or _major(man.get("format_version")) != FORMAT_MAJOR:
         raise HomeError(f"manifest: format {man.get('format')!r} {man.get('format_version')!r}")
-    for key in ("atlas", "export", "version"):
-        if man.get(key) != desc[key]:
+    for key in ("atlas", "export", "version", "zone"):
+        if man.get(key) != desc.get(key):
             raise HomeError(f"manifest: {key} {man.get(key)!r}, descriptor says {desc[key]!r}")
     return man
 
@@ -400,6 +415,14 @@ class Installed:
     def local_repos(self) -> Path:
         return self.folder / LOCAL_REPOS
 
+    @property
+    def zone(self) -> Optional[zones.Zone]:
+        """The zone the export declared, recorded at install; None when it declared none."""
+        try:
+            return zones.parse("zone", self.info["zone"]) if self.info.get("zone") else None
+        except zones.ZoneError:
+            return None
+
     def checked_at(self) -> Optional[datetime]:
         return parse_stamp(self.info.get("checked_at") or self.info.get("installed_at", ""))
 
@@ -412,6 +435,17 @@ class Installed:
         return None if t is None else max(0, (now - t).days)
 
 
+UNDECLARED = zones.Zone("undeclared", 10 ** 9, "undeclared")   # flows nowhere else
+
+
+def effective_zone(inst: "Installed", insts: list) -> tuple:
+    """(zone, declared). An atlas that declares no zone is treated as the most restricted zone
+    declared by the installed atlases, or, when none declares one, as a zone nothing leaves."""
+    if inst.zone is not None:
+        return inst.zone, True
+    return zones.most_restricted(i.zone for i in insts) or UNDECLARED, False
+
+
 def installed(home: Path) -> list:
     """The atlases installed in `home`, sorted by key (folders holding `installed.json`)."""
     out = []
@@ -419,6 +453,8 @@ def installed(home: Path) -> list:
         return out
     for d in sorted(home.iterdir()):
         f = d / INSTALLED
+        if d.name == LINKS:
+            continue
         if d.is_dir() and not d.is_symlink() and f.is_file():
             try:
                 info = json.loads(f.read_text(encoding="utf-8"))
@@ -531,6 +567,8 @@ def install_version(home: Path, source: Source, version: Optional[str], now: dat
     }
     if source.profile:
         info["profile"] = source.profile
+    if desc.get("zone"):
+        info["zone"] = desc["zone"]
     if previous.get("migrated_from"):
         info["migrated_from"] = previous["migrated_from"]
     write_atomic(folder / INSTALLED, json_bytes(info))

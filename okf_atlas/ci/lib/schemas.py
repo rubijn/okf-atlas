@@ -40,6 +40,7 @@ class SchemaError(ValueError):
 class Field(NamedTuple):
     name: str
     publishable: bool
+    relation: bool = False    # carries x-relation: its values are entity IDs
 
 
 class TypeSchema(NamedTuple):
@@ -64,7 +65,7 @@ def _fields(path: Path, schema: dict) -> dict:
         marker = prop.get("publishable") if isinstance(prop, dict) else None
         if not isinstance(marker, bool):
             raise SchemaError(f"{path}: property {name!r} has no boolean 'publishable' marker")
-        out[name] = Field(name, marker)
+        out[name] = Field(name, marker, "x-relation" in prop)
     return out
 
 
@@ -99,7 +100,8 @@ def load(schemas_dir) -> dict:
         fields = dict(common_fields)
         for fname, f in _fields(path, schema).items():
             if fname in fields:
-                f = Field(fname, fields[fname].publishable and f.publishable)
+                f = Field(fname, fields[fname].publishable and f.publishable,
+                          fields[fname].relation or f.relation)
             fields[fname] = f
         derived = tuple(common_derived) + tuple(_derived(path, schema))
         for d in derived:

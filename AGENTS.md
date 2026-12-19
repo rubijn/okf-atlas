@@ -33,7 +33,7 @@ git config core.hooksPath hooks                    # once per clone: the pre-pus
 | `okf_atlas/ci/` | validator, secret scan, value guard, index, exports, stale issues, next version |
 | `okf_atlas/collect/` | the collector library and the GitLab, GitHub, AWS and OVH collectors |
 | `okf_atlas/home/` | `atlas home`: the atlas home of a machine (ADR 0012) |
-| `okf_atlas/schemas/` | the shared contract: type schemas, export format, consumer contract, writing guide |
+| `okf_atlas/schemas/` | the shared contract: type schemas, export format, consumer contract, link-layer format, writing guide |
 | `plugins/atlas/` | the Claude Code plugin `atlas`, listed by `.claude-plugin/marketplace.json` |
 | `tests/` | the tests; every fixture is fictional |
 | `tools/literal_scan.py`, `hooks/pre-push` | the company-literal guards (README, "Company literals") |
@@ -60,6 +60,7 @@ task by task here.
 | Local paths | 0010 | Partly: not released yet |
 | Forge key, citation prefix per atlas and export format 2.0 | 0011 | Partly: not released yet |
 | Atlas home | 0012 | Partly: `file://` install tested; `s3://` and `https://` tested with fakes only; no real machine install yet |
+| Zones, relations across atlases, link layers | 0012, amendment of 2026-12-20 | Partly: built and tested on fictional atlases; no atlas declares a zone yet |
 
 ## Rules
 

@@ -174,6 +174,7 @@ Where migrated content lands: technical prose beyond the fields goes to the body
 | where | form | example |
 |---|---|---|
 | frontmatter relation | bare ID (ADR 0002 §6) | `of: tool/example-dashboard` (on a `deployment`); in a list field, one ID per item (`part_of:` then `  - tool/example-dashboard`, on a `repo`) |
+| frontmatter relation to another atlas | `<atlas>:<id>` (ADR 0012, amendment of 2026-12-20) | `part_of:` then `  - second-atlas:product/example-suite`; only towards an atlas declared in `cites` of `atlas.json` whose zone may flow into this atlas's zone, else use a link layer |
 | body, to an entity | bundle-absolute Markdown link to the `.md` file (ADR 0002 §6, spec §6.1) | `[example-dashboard](/repo/example-group/tools/example-dashboard.md)` |
 | body, external | footnote to a `sources` entry, or a plain Markdown link to a URL | `[^vendor-doc]` |
 
@@ -299,6 +300,6 @@ Follow the write loop: the entity, then the entities it links to, then an `atlas
 - [ ] No collector-owned field changed by hand; `generated` set only by a collector, script or agent; no `human:` actor written by an agent.
 - [ ] Body: only §3.1 headings, in order; no value stated only in the body; no reverse relation.
 - [ ] Every body fact has a footnote to a `sources[].id`.
-- [ ] Links bundle-absolute, relations bare IDs, every target exists.
+- [ ] Links bundle-absolute, relations bare IDs (or `<atlas>:<id>` towards a cited atlas), every bare target exists.
 - [ ] No secret, Vault link, local path or personal data; no account ID, IP or host name in a publishable field or `sources`.
 - [ ] Linked entities updated, log entry written (`log-format.md`), index rebuilt with `atlas index` and committed.

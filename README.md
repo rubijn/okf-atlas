@@ -8,7 +8,7 @@ It provides:
 - a validator and linter, and a generated index for retrieval;
 - collectors that refresh facts from forges and cloud providers without ever overwriting hand-written fields;
 - versioned private and public exports (`okf-atlas-export` 2.x) that consumer repositories pin and drift-check;
-- an *atlas home*: the exports of one or more atlases installed once per machine, so that every coding agent on it (Claude Code, Codex, Gemini CLI) can look a name up from any folder.
+- an *atlas home*: the exports of one or more atlases installed once per machine, so that every coding agent on it (Claude Code, Codex, Gemini CLI) can look a name up from any folder, with relations across atlases, link layers and zones that say where a fact may be written.
 
 Each atlas is a separate repository, configured by its own `atlas.json`. This repository holds only the shared, neutral tooling. Python standard library only. MIT licence.
 
@@ -44,6 +44,19 @@ atlas home status                                      # versions and age; stale
 atlas home lookup fleetboard                           # entity, citation <atlas>:<id>, local clone, relations
 atlas home uninstall example-atlas
 ```
+
+### Zones, relations across atlases and link layers
+
+An atlas declares its zone in `atlas.json` (`"zone": {"name": "team", "rank": 1, "side": "alpha"}`; higher rank is more restricted). A fact may flow from zone A to zone B only if rank(A) <= rank(B) and A has no side or the side of B. A relation may name an entity of another atlas, `<atlas>:<id>`, when that atlas is declared under `cites` with its zone and its zone may flow into this one: `atlas check` (the same as `atlas validate`) enforces it. Atlases that may not cite each other are related by a link layer, a `links.json` kept outside both ([`link-layer.md`](okf_atlas/schemas/link-layer.md)):
+
+```bash
+atlas home links install ../example-links/links.json   # or a folder, file://, s3://, https://
+atlas home links status
+atlas home links uninstall example-links
+atlas home links check links.json                      # the checks, without installing
+```
+
+`atlas home lookup` merges the relations of every installed atlas and link layer, both ways, and says "not installed here" for a target whose atlas is missing. The generated `AGENTS.md` lists the zones and, for each atlas and layer, the zones its facts may be written in.
 
 `install` verifies the export (format, MAJOR version, atlas key, SHA-256), switches `current` atomically and keeps the last three versions. It writes `AGENTS.md` (the installed atlases and the lookup protocol) and `okf/` (the engine documents), offers to move the atlas's `local-repos.json` into the home, and offers a two-line block, between `<!-- okf-atlas:begin -->` and `<!-- okf-atlas:end -->`, in `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md` (those that exist). Each change outside the home is shown first and applied after a yes (`--yes` when not on a terminal); `--no-agent-files` skips the block.
 

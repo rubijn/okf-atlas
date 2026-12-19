@@ -4,7 +4,7 @@ The Claude Code plugin of okf-atlas (ADR 0001, amendment of 2026-12-08). It work
 
 | Part | Use |
 |---|---|
-| `/atlas:lookup <name>` | A name to the entities of the installed atlases: citation, facts, local clone, relations (`atlas home lookup`, ADR 0012). |
+| `/atlas:lookup <name>` | A name to the entities of the installed atlases: citation, zone, facts, local clone, relations across atlases and link layers (`atlas home lookup`, ADR 0012). |
 | `/atlas:repos resolve\|add\|remove\|scan\|check` | The per-machine map of `repo` entities to local clones, `local-repos.json` (ADR 0010): in the home for an installed atlas, so it works from any folder. |
 | agent `repo-to-atlas` | Reads local clones and completes the hand-written fields and body of their existing `repo` entities; never creates one (ADR 0007). |
 | `/atlas:repo-onboard <forge path or clone> [replaces <repo> ...]` | A new repository in one pass: forge collector, hand-written part, replaced repositories, checks, merge or pull request, each outward step confirmed first. |

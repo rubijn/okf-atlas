@@ -150,6 +150,7 @@ from okf_atlas.ci.lib import root as atlas_root  # noqa: E402
 from okf_atlas.ci.lib import schema_home  # noqa: E402
 from okf_atlas.ci.lib import stale  # noqa: E402
 from okf_atlas.ci.lib import status as status_rule  # noqa: E402
+from okf_atlas.ci.lib import zones as zones_lib  # noqa: E402
 from okf_atlas.ci.lib import jsonschema_subset as js  # noqa: E402
 
 ERROR, WARNING = "error", "warning"
@@ -1064,6 +1065,8 @@ def _relations(v, e):
 
 def r_relation_exists(v, e):
     for path, target, _allowed in _relations(v, e):
+        if bundle.split_target(target)[0] is not None:
+            continue         # another atlas: relation-cross-atlas checks it
         if v.examples:
             if not bundle.ID_RE.match(target):
                 yield path, "is not a well-formed entity ID"
@@ -1083,13 +1086,40 @@ def r_relation_type(v, e):
     # rule repeats it, naming the allowed types. It is the only check left if a
     # pattern is relaxed or removed (tested in test_validate.py).
     for path, target, allowed in _relations(v, e):
+        key, target = bundle.split_target(target)
         if allowed == "*" or not bundle.ID_RE.match(target):
             continue
-        if not v.examples and target not in v.by_id:
+        if key is None and not v.examples and target not in v.by_id:
             continue         # relation-target-exists reports it
         ttype = target.split("/", 1)[0]
         if ttype not in allowed:
             yield path, f"points to a {ttype}; allowed: {', '.join(allowed)}"
+
+
+def r_relation_cross_atlas(v, e):
+    # ADR 0012, amendment of 2026-12-20: a relation target `<atlas>:<id>` names an entity of
+    # another atlas. That atlas must be declared in `cites` of atlas.json with its zone, and
+    # its facts must be allowed to flow into the zone of this atlas. Its existence is not
+    # checked here: the other atlas is not read.
+    cfg = v.config
+    for path, target, _allowed in _relations(v, e):
+        key, eid = bundle.split_target(target)
+        if key is None:
+            continue
+        if not bundle.ID_RE.match(eid):
+            yield path, f"{target!r}: the part after `{key}:` is not a well-formed entity ID"
+        elif v.examples or cfg is None:
+            continue
+        elif key == cfg.name:
+            yield path, f"{target!r} names this atlas; write the bare ID {eid}"
+        elif key not in cfg.cites:
+            yield path, (f"{target!r}: atlas {key!r} is not declared in cites of atlas.json "
+                         "(its zone is needed to check the flow)")
+        elif cfg.zone is None:
+            yield path, f"{target!r}: this atlas declares no zone in atlas.json"
+        elif not zones_lib.may_flow(cfg.cites[key], cfg.zone):
+            yield path, (f"{target!r}: facts of {key} in zone {cfg.cites[key].text()} may not "
+                         f"flow into this atlas's zone {cfg.zone.text()}")
 
 
 def _verified(e) -> list:
@@ -1271,6 +1301,7 @@ RULES = {
     "vocab-code-exists": ("entity", r_vocab),
     "relation-target-exists": ("entity", r_relation_exists),
     "relation-target-type": ("entity", r_relation_type),
+    "relation-cross-atlas": ("entity", r_relation_cross_atlas),
     "alias-no-collision": ("cross", None),
     "draft-until-trusted-verification": ("entity", r_draft_until_trusted),
     "timestamps-are-real-instants": ("entity", r_real_instants),

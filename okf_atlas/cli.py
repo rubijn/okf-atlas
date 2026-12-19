@@ -1,6 +1,7 @@
 """`atlas`: the one command of okf-atlas.
 
     atlas [--root DIR] validate [...]       entities against the schemas (ci/validate.py)
+    atlas [--root DIR] check [...]          the same as validate
     atlas [--root DIR] scan [...]           secrets, Vault links, local paths, personal e-mails
     atlas [--root DIR] index [--check]      build or check index/ and the index.md files
     atlas [--root DIR] exports --version V  private and public export archives
@@ -26,6 +27,7 @@ from okf_atlas.ci.lib import root as atlas_root
 
 COMMANDS = {
     "validate": "okf_atlas.ci.validate",
+    "check": "okf_atlas.ci.validate",     # the same checks, under the name ADR 0012 uses
     "scan": "okf_atlas.ci.scan_secrets",
     "index": "okf_atlas.ci.build_index",
     "exports": "okf_atlas.ci.build_exports",

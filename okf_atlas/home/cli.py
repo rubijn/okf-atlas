@@ -6,10 +6,15 @@
     atlas home status [--quiet]
     atlas home lookup <name> [--atlas A] [--json]
     atlas home uninstall <atlas> [--purge] [--yes]
+    atlas home links install <source> [--profile P]
+    atlas home links status
+    atlas home links uninstall <name>
+    atlas home links check <source>
 
 <source>: the folder `atlas exports` wrote, or one channel folder of it, as a path or a
 `file://` URL; or `s3://<bucket>[/<prefix>]` (through the AWS CLI, `--profile`); or
-`https://…`. The home is `$OKF_ATLAS_HOME`, else `~/.config/okf-atlas`.
+`https://…`. A link layer source is a `links.json` file, or a folder holding one, given the same
+ways. The home is `$OKF_ATLAS_HOME`, else `~/.config/okf-atlas`.
 
 Changes outside the home (the managed block of the agent files, moving an atlas's
 `local-repos.json`, rewriting a renamed entry) are shown first and applied after a yes: asked on
@@ -24,7 +29,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from okf_atlas.home import agents, lookup as lookup_mod, store
+from okf_atlas.home import agents, links as links_mod, lookup as lookup_mod, store
 
 
 def _confirm(question: str, yes: bool) -> bool:
@@ -179,7 +184,8 @@ def cmd_install(args, home: Path, now) -> int:
 
 def cmd_update(args, home: Path, now) -> int:
     insts = [store.find_installed(home, args.atlas)] if args.atlas else store.installed(home)
-    if not insts:
+    layers = [] if args.atlas else links_mod.installed(home)
+    if not insts and not layers:
         print(f"no atlas installed in {home}; run `atlas home install <source>`.")
         return 1
     failed = 0
@@ -200,12 +206,19 @@ def cmd_update(args, home: Path, now) -> int:
         except store.HomeError as e:
             print(f"{inst.key}: {e}", file=sys.stderr)
             failed += 1
+    for layer in layers:
+        try:
+            links_mod.install(home, layer.info["source"], layer.info.get("profile"), now)
+        except (store.HomeError, KeyError) as e:
+            print(f"links {layer.name}: {e}", file=sys.stderr)
+            failed += 1
     _refresh(home, now)
     return 1 if failed else 0
 
 
 def cmd_status(args, home: Path, now) -> int:
     insts = store.installed(home)
+    layers = links_mod.installed(home)
     if args.quiet:
         for i in insts:
             if i.is_stale(now):
@@ -215,13 +228,48 @@ def cmd_status(args, home: Path, now) -> int:
     print(f"home: {home}")
     if not insts:
         print("no atlas installed.")
-        return 0
     for i in insts:
         age = i.age_days(now)
         state = "STALE, run `atlas home update`" if i.is_stale(now) else "fresh"
         repos = len(store.read_local_repos(i.local_repos)) if i.local_repos.is_file() else 0
-        print(f"{i.key}: {i.version} ({i.channel}), checked {age} day(s) ago, {state}; "
+        zone, declared = store.effective_zone(i, insts)
+        ztext = zone.text() if declared else (
+            f"none declared: treated as the most restricted installed, {zone.text()}"
+            if zone != store.UNDECLARED else "none declared, and no installed atlas declares one: "
+            "nothing from it may be written anywhere else")
+        print(f"{i.key}: {i.version} ({i.channel}), zone {ztext}, checked {age} day(s) ago, {state}; "
               f"source {i.info.get('source')}; {repos} local clone entr{'y' if repos == 1 else 'ies'}")
+    _print_layers(layers, now)
+    return 0
+
+
+def _print_layers(layers: list, now) -> None:
+    for layer in layers:
+        state = "STALE, run `atlas home update`" if layer.is_stale(now) else "fresh"
+        print(f"links {layer.name}: {len(layer.data['relations'])} relation(s) between "
+              f"{', '.join(sorted(layer.zones))}, zone {layer.zone.text()}, {state}; "
+              f"source {layer.info.get('source')}")
+
+
+def cmd_links(args, home: Path, now) -> int:
+    if args.links_command == "check":
+        _, name, _, data = links_mod.fetch(args.source, getattr(args, "profile", None))
+        print(f"{name}: valid link layer {data['name']} ({len(data['relations'])} relation(s)).")
+        return 0
+    if args.links_command == "status":
+        layers = links_mod.installed(home)
+        if not layers:
+            print("no link layer installed.")
+        _print_layers(layers, now)
+        return 0
+    store.check_location(home)
+    if args.links_command == "install":
+        links_mod.install(home, args.source, args.profile, now)
+    else:
+        links_mod.uninstall(home, args.name)
+        print(f"links {args.name}: uninstalled.")
+    if store.installed(home) or links_mod.installed(home):
+        _refresh(home, now)
     return 0
 
 
@@ -284,11 +332,21 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("atlas")
     p.add_argument("--purge", action="store_true", help="also delete its local-repos.json")
     p.add_argument("--yes", action="store_true")
+    p = sub.add_parser("links", help="link layers: relations between atlases that may not cite each other")
+    lsub = p.add_subparsers(dest="links_command", required=True)
+    q = lsub.add_parser("install", help="install or refresh a link layer")
+    q.add_argument("source")
+    q.add_argument("--profile", help="AWS CLI profile, for an s3:// source")
+    lsub.add_parser("status", help="installed link layers")
+    q = lsub.add_parser("uninstall", help="remove an installed link layer")
+    q.add_argument("name")
+    q = lsub.add_parser("check", help="check a links.json without installing it")
+    q.add_argument("source")
     return ap
 
 
 COMMANDS = {"install": cmd_install, "update": cmd_update, "status": cmd_status,
-            "lookup": cmd_lookup, "uninstall": cmd_uninstall}
+            "lookup": cmd_lookup, "uninstall": cmd_uninstall, "links": cmd_links}
 
 
 def main(argv: Optional[list] = None, now=None) -> int:

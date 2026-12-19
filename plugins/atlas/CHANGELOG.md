@@ -3,6 +3,13 @@
 Versions follow semver and must match the `atlas` entry in `.claude-plugin/marketplace.json` at
 the repository root.
 
+## 0.3.0
+
+- Skill `lookup`: relations across atlases and through link layers, both ways, with their
+  source (`via`); a target whose atlas is not installed is said as such; the zone of each
+  entity, and the zone rule before writing into a repository (engine ADR 0012, amendment of
+  2026-12-20). It replaces the "public-bound place" rule.
+
 ## 0.2.0
 
 - New skill `lookup` (`/atlas:lookup <name>`): answers from the atlases installed in the atlas

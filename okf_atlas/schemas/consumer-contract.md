@@ -197,6 +197,8 @@ An atlas home (ADR 0012) is a consumer of this contract for people and agents, n
 - The home is a generated folder in the sense of section 1, step 7: never edited by hand, never inside a Git working tree or a synced folder, never committed.
 - An agent that reads it cites entities with the syntax of section 3, `<atlas>:<id>`. A repository whose text an agent writes from the home is a consumer like any other: it pins its own lock and runs its own drift check.
 - What section 1 forbids for the private export holds for a private install: no body, private field, hash or local path copied into anything published.
+- Zones (ADR 0012, amendment of 2026-12-20) refine that rule for agents: before writing in a repository, an agent finds the repository's zone and writes there nothing from an atlas or a link layer whose zone may not flow into it. The generated `AGENTS.md` of the home lists the zones and where each source may flow.
+- A relation value may be `<atlas>:<id>` (export format 2.1, private records only). A citation of another atlas found in an export is resolved against that atlas, never against the atlas of the lock. Link layers (`link-layer.md`) are read by the home only; a consumer pipeline does not read them.
 
 ## Appendix: export fields used
 

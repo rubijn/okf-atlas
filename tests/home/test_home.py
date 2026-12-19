@@ -383,11 +383,13 @@ class AgentsMd(Base):
     def test_protocol_and_atlases(self) -> None:
         self.install()
         text = (self.home / "AGENTS.md").read_text()
-        self.assertIn("| `example-atlas` | `example-atlas:` | 2026.12.19.1 | private | 2026-12-19 |", text)
+        self.assertIn("| `example-atlas` | `example-atlas:` | undeclared (nothing from it may be written "
+                      "elsewhere) | 2026.12.19.1 | private | 2026-12-19 |", text)
         for phrase in ("home lookup <name>", "index/names.json", "Cite it as `<atlas>:<id>`",
                        "`AGENTS.md` or `CLAUDE.md`, then its\n   `docs/okf/`", "Not cloned here",
                        "`unconfirmed`", "`stale_after`", "more than 7 days ago", "Never",
-                       "Edit, move or delete anything", "non-publishable field", "okf/"):
+                       "Edit, move or delete anything", "Before you write in a repository",
+                       "rank(A) <= rank(B)", "okf/"):
             self.assertIn(phrase, text)
         self.assertNotIn(str(self.clone), text)
 
@@ -400,7 +402,8 @@ class Status(Base):
     def test_fresh_then_stale(self) -> None:
         self.install()
         code, out = self.run_cli("status")
-        self.assertIn("example-atlas: 2026.12.19.1 (private), checked 0 day(s) ago, fresh", out)
+        self.assertIn("example-atlas: 2026.12.19.1 (private), zone none declared", out)
+        self.assertIn("checked 0 day(s) ago, fresh", out)
         code, out = self.run_cli("status", "--quiet")
         self.assertEqual(out, "")
         code, out = self.run_cli("status", "--quiet", now=NOW + timedelta(days=8))
@@ -422,8 +425,9 @@ class Lookup(Base):
         hit = hits[0]
         self.assertEqual(hit["citation"], f"example-atlas:{FLEET}")
         self.assertTrue(hit["entity_file"].endswith(f"current/atlas/{FLEET}.md"))
-        self.assertIn({"field": "part_of", "id": "product/fleetboard-suite"}, hit["relations_out"])
-        self.assertEqual(hit["clones"], [{"repo": FLEET, "paths": []}])
+        self.assertEqual([(r["field"], r["citation"], r["via"], r["found"]) for r in hit["relations_out"]],
+                         [("part_of", "example-atlas:product/fleetboard-suite", "example-atlas", True)])
+        self.assertEqual(hit["clones"], [{"repo": f"example-atlas:{FLEET}", "paths": []}])
 
     def test_clone_and_reverse_relations(self) -> None:
         self.install()
@@ -432,10 +436,10 @@ class Lookup(Base):
         (self.home / "example-atlas" / "local-repos.json").write_text(json.dumps({FLEET: str(clone)}))
         code, out = self.run_cli("lookup", "fleetboard-suite")
         self.assertEqual(code, 0, out)
-        self.assertIn(f"clone        {FLEET}: {clone}", out)
-        self.assertIn(f"<-           {FLEET} (part_of)", out)
+        self.assertIn(f"clone        example-atlas:{FLEET}: {clone}", out)
+        self.assertIn(f"<-           example-atlas:{FLEET}  FleetBoard (part_of)", out)
         code, out = self.run_cli("lookup", "fleetboard")
-        self.assertIn(f"clone        {FLEET}: {clone}", out)
+        self.assertIn(f"clone        example-atlas:{FLEET}: {clone}", out)
 
     def test_json_and_not_found(self) -> None:
         self.install()
@@ -450,7 +454,7 @@ class Lookup(Base):
         code, out = self.run_cli("lookup", "fleetboard")
         self.assertEqual(code, 0, out)
         self.assertIn("body not available (public export)", out)
-        self.assertIn("part_of: product/fleetboard-suite", out)
+        self.assertIn("part_of: example-atlas:product/fleetboard-suite", out)
 
     def test_stale_install_is_said(self) -> None:
         self.install()
