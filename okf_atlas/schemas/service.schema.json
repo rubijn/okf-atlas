@@ -18,7 +18,7 @@
       "description": "Product the service belongs to, as a bare entity ID (ADR 0003 §3, §5).",
       "publishable": true,
       "type": "string",
-      "pattern": "^product/[a-z0-9-]+$",
+      "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?product/[a-z0-9-]+$",
       "x-relation": [
         "product"
       ]
@@ -43,7 +43,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^(?:(?:service|tool)/[a-z0-9-]+)$"
+        "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?(?:(?:service|tool)/[a-z0-9-]+)$"
       },
       "x-relation": [
         "service",
@@ -62,7 +62,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^(?:hosting-site|cloud-account)/[a-z0-9-]+$"
+        "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?(?:hosting-site|cloud-account)/[a-z0-9-]+$"
       },
       "x-relation": [
         "hosting-site",

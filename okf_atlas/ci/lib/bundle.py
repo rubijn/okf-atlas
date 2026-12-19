@@ -27,12 +27,22 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-__all__ = ["EntityFile", "ID_PATTERN", "ID_RE", "RESERVED", "entity_files", "tree_files"]
+__all__ = ["ATLAS_KEY_PATTERN", "EntityFile", "ID_PATTERN", "ID_RE", "QUALIFIED_RE", "RESERVED",
+           "entity_files", "split_target", "tree_files"]
 
 RESERVED = frozenset({"index.md", "log.md"})
 ID_PATTERN = (r"^(?:(?:alert|cloud-account|deployment|hosting-site|product|service|tool)"
               r"/[a-z0-9-]+|repo(?:/[a-z0-9-]+){2,})$")
 ID_RE = re.compile(ID_PATTERN)
+# A relation target in another atlas: `<atlas key>:<id>` (ADR 0012, amendment of 2026-12-20).
+ATLAS_KEY_PATTERN = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+QUALIFIED_RE = re.compile(r"^(" + ATLAS_KEY_PATTERN + r"):(.+)$")
+
+
+def split_target(value: str):
+    """(atlas key, id) of a qualified relation target, (None, value) of a bare ID."""
+    m = QUALIFIED_RE.match(value) if isinstance(value, str) else None
+    return (m.group(1), m.group(2)) if m else (None, value)
 
 
 class EntityFile(NamedTuple):

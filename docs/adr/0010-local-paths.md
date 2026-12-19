@@ -48,3 +48,9 @@ Agents still need to find the clone of a repository on the machine they run on.
 - **Keeping the local path in the entity.** It makes the entity unshareable and exposes a user name.
 - **One environment variable per repository.** It does not scale to hundreds of entries.
 - **A path convention (`~/<forge-path>`).** Clones sit under different roots, with several checkouts of the same remote.
+
+## Amendments
+
+### 2026-12-19 — `local-repos.json` of an installed atlas lives in the atlas home (ADR 0012)
+
+Decision 2 put `local-repos.json` at the root of the atlas repository, so it was found only from inside that clone. When the atlas is installed in the atlas home of the machine (ADR 0012), the file is `<home>/<atlas>/local-repos.json`, by default `~/.config/okf-atlas/<atlas>/local-repos.json`. Format, the rules of decision 5 and the example of decision 3 are unchanged. `atlas home install` offers to move an existing root file and leaves the one-line pointer `{"$moved_to": "<new path>"}` until the next `atlas home update`. An atlas that is not installed keeps the root file, git-ignored.

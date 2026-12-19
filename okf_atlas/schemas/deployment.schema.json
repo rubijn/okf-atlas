@@ -20,7 +20,7 @@
       "description": "Service or tool deployed, as a bare entity ID (ADR 0003 §3, §5, ADR 0002 §4).",
       "publishable": true,
       "type": "string",
-      "pattern": "^(?:service|tool)/[a-z0-9-]+$",
+      "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?(?:service|tool)/[a-z0-9-]+$",
       "x-relation": [
         "service",
         "tool"
@@ -74,7 +74,7 @@
       "description": "Cloud account it runs in, as a bare entity ID; exactly one of account and site is set (ADR 0003 §3, §5, amendment 9).",
       "publishable": true,
       "type": "string",
-      "pattern": "^cloud-account/[a-z0-9-]+$",
+      "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?cloud-account/[a-z0-9-]+$",
       "x-relation": [
         "cloud-account"
       ]
@@ -83,7 +83,7 @@
       "description": "Hosting site it runs on, as a bare entity ID; exactly one of account and site is set (ADR 0003 §3, §6, amendment 9).",
       "publishable": true,
       "type": "string",
-      "pattern": "^hosting-site/[a-z0-9-]+$",
+      "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?hosting-site/[a-z0-9-]+$",
       "x-relation": [
         "hosting-site"
       ]

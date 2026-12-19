@@ -14,7 +14,9 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Optional
+
+from okf_atlas.ci.lib import zones
 
 FILE = "atlas.json"
 VERSION = 1
@@ -33,7 +35,9 @@ _GL_GROUP = re.compile(rf"^{_GL_NAME}(?:/{_GL_NAME})*$")       # a GitLab group,
 _GL_USER = re.compile(rf"^{_GL_NAME}$")                        # a GitLab username
 
 _KEYS = {"atlas_config", "name", "citation_prefix", "forges", "defaults", "collectors",
-         "migration_sources", "stale", "review"}
+         "migration_sources", "stale", "review", "zone", "cites"}
+# Optional keys and their value when absent (ADR 0012, amendment of 2026-12-20).
+_OPTIONAL = {"zone": None, "cites": {}}
 _FORGE_KEYS = {"type", "host", "personal_namespaces"}
 # GitLab only, both optional: the groups (with their subgroups) and the user accounts to read.
 # With neither, every project the account sees on the host is read.
@@ -70,6 +74,8 @@ class Config(NamedTuple):
     migration_sources: tuple     # values of `source` in atlas/log.md
     stale_label: str
     second_admin: bool
+    zone: Optional[zones.Zone] = None   # this atlas's zone; None when not declared
+    cites: dict = {}                    # atlas key -> Zone, the atlases its relations may name
 
 
 def _keys(where: str, obj: Any, keys: set) -> dict:
@@ -112,7 +118,7 @@ def _distinct(where: str, value: Any, pattern: re.Pattern) -> tuple:
 
 def parse(data: Any, root: Path) -> Config:
     """Check `data`, the parsed `atlas.json` of `root`, and return its values."""
-    d = _keys(FILE, data, _KEYS)
+    d = _keys(FILE, {**_OPTIONAL, **data} if isinstance(data, dict) else data, _KEYS)
     if d["atlas_config"] != VERSION or isinstance(d["atlas_config"], bool):
         raise ConfigError(f"{FILE}: atlas_config must be {VERSION}")
     forges = {}
@@ -162,6 +168,20 @@ def parse(data: Any, root: Path) -> Config:
         raise ConfigError(f"{FILE}: citation_prefix must equal name (consumer contract 2)")
     if not isinstance(review["second_admin"], bool):
         raise ConfigError(f"{FILE}: review.second_admin must be true or false")
+    try:
+        zone = zones.parse(f"{FILE}: zone", d["zone"]) if d["zone"] is not None else None
+        if not isinstance(d["cites"], dict):
+            raise zones.ZoneError(f"{FILE}: cites: must map atlas keys to zones")
+        cites = {}
+        for key, z in d["cites"].items():
+            _str(f"{FILE}: cites", key, _NAME)
+            if key == d["name"]:
+                raise zones.ZoneError(f"{FILE}: cites.{key}: an atlas does not cite itself")
+            cites[key] = zones.parse(f"{FILE}: cites.{key}", z)
+    except zones.ZoneError as e:
+        raise ConfigError(str(e)) from None
+    if cites and zone is None:
+        raise ConfigError(f"{FILE}: cites needs zone, the zone of this atlas")
     return Config(
         root=root,
         name=_str(f"{FILE}: name", d["name"], _NAME),
@@ -174,6 +194,8 @@ def parse(data: Any, root: Path) -> Config:
         migration_sources=_names(f"{FILE}: migration_sources", d["migration_sources"]),
         stale_label=_str(f"{FILE}: stale.label", stale["label"]),
         second_admin=review["second_admin"],
+        zone=zone,
+        cites=cites,
     )
 
 

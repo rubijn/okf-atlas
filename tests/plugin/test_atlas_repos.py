@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -394,6 +395,118 @@ class Check(Base):
         code, out = self.run_cli("check")
         self.assertEqual(code, 0)
         self.assertIn(f"{FLEET}  OK", out)
+
+
+# --- the atlas home (ADR 0012) ------------------------------------------------------------
+
+
+def install_fake(home: Path, key: str, catalog: list[dict], names: dict, public: bool = False) -> Path:
+    """A minimal installed export, as `atlas home install` lays it out."""
+    folder = home / key
+    version = folder / "versions" / "2026.12.19.1"
+    if public:
+        (version / "entities").mkdir(parents=True)
+        cat = [{"id": e["id"], "type": e["type"], "aliases": e["fields"].get("aliases", []),
+                "title": e["fields"].get("title", "")} for e in catalog]
+        (version / "catalogue.json").write_text(json.dumps({"entities": cat}))
+        repos = [{"id": e["id"], "type": "repo", "fields": e["fields"]} for e in catalog if e["type"] == "repo"]
+        (version / "entities" / "repo.json").write_text(json.dumps({"type": "repo", "entities": repos}))
+    else:
+        (version / "index").mkdir(parents=True)
+        (version / "index" / "catalog.jsonl").write_text("".join(json.dumps(e) + "\n" for e in catalog))
+        (version / "index" / "names.json").write_text(json.dumps(names))
+    os.symlink("versions/2026.12.19.1", folder / "current")
+    (folder / "installed.json").write_text(json.dumps(
+        {"atlas": key, "channel": "public" if public else "private", "version": "2026.12.19.1"}))
+    return folder
+
+
+class Home(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        self.home = self.tmp / "okf-home"
+        self._old_home = os.environ.get(ar.ENV_HOME)
+        os.environ[ar.ENV_HOME] = str(self.home)
+        self.folder = install_fake(self.home, "example-atlas", CATALOG, NAMES)
+        self.home_file = self.folder / ar.LOCAL_FILE
+        self.fleet = make_clone(self.tmp / "src" / "fleetboard", f"{HOST}/example-group/tools/fleetboard.git")
+        self.outside = self.tmp / "elsewhere"
+        self.outside.mkdir()
+
+    def tearDown(self) -> None:
+        if self._old_home is None:
+            os.environ.pop(ar.ENV_HOME, None)
+        else:
+            os.environ[ar.ENV_HOME] = self._old_home
+        super().tearDown()
+
+    def cli_in(self, cwd: Path, *argv: str) -> tuple[int, str]:
+        old = os.getcwd()
+        os.chdir(cwd)
+        try:
+            with no_env_root():
+                return self.run_cli(*argv, atlas=False)
+        finally:
+            os.chdir(old)
+
+    def test_outside_any_clone_the_only_installed_atlas_is_used(self) -> None:
+        code, out = self.cli_in(self.outside, "add", "fleetboard", str(self.fleet), "--write")
+        self.assertEqual(code, 0, out)
+        self.assertIn("the only atlas installed", out)
+        self.assertEqual(json.loads(self.home_file.read_text()), {FLEET: str(self.fleet)})
+        self.assertFalse(self.file.exists())
+        code, out = self.cli_in(self.outside, "resolve", "fleetboard")
+        self.assertIn(str(self.fleet), out)
+        code, out = self.cli_in(self.outside, "check")
+        self.assertEqual(code, 0, out)
+
+    def test_inside_the_clone_the_home_copy_wins(self) -> None:
+        code, out = self.cli_in(self.atlas, "add", FLEET, str(self.fleet), "--write")
+        self.assertEqual(code, 0, out)
+        self.assertIn("installed in", out)
+        self.assertTrue(self.home_file.is_file())
+        self.assertFalse(self.file.exists())
+
+    def test_old_root_file_is_reported(self) -> None:
+        self.file.write_text(json.dumps({FLEET: str(self.fleet)}))
+        code, out = self.cli_in(self.atlas, "check")
+        self.assertIn("still at the atlas root and is not read", out)
+
+    def test_atlas_key_and_several_installed(self) -> None:
+        install_fake(self.home, "second-atlas", CATALOG, NAMES)
+        code, out = self.cli_in(self.outside, "check")
+        self.assertEqual(code, 1)
+        self.assertIn("several atlases are installed", out)
+        code, out = self.cli_in(self.outside, "--atlas", "second-atlas", "add", FLEET, str(self.fleet), "--write")
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.home / "second-atlas" / ar.LOCAL_FILE).is_file())
+
+    def test_public_install_is_read_from_the_catalogue(self) -> None:
+        shutil.rmtree(self.home)
+        install_fake(self.home, "example-atlas", CATALOG, NAMES, public=True)
+        code, out = self.cli_in(self.outside, "add", "FleetBoard", str(self.fleet), "--write")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(json.loads(self.home_file.read_text()), {FLEET: str(self.fleet)})
+
+    def test_scan_works_outside_a_clone(self) -> None:
+        code, out = self.cli_in(self.outside, "scan", str(self.tmp / "src"))
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"{FLEET}\t{self.fleet}", out)
+
+    def test_home_inside_a_git_tree_is_refused(self) -> None:
+        (self.home / ".git").mkdir()
+        code, out = self.cli_in(self.outside, "add", FLEET, str(self.fleet), "--write")
+        self.assertEqual(code, 1)
+        self.assertIn("Git working tree", out)
+
+    def test_root_pointer_is_followed_when_not_installed(self) -> None:
+        shutil.rmtree(self.home)
+        target = self.tmp / "moved" / "local-repos.json"
+        self.file.write_text(json.dumps({ar.POINTER_KEY: str(target)}) + "\n")
+        code, out = self.run_cli("add", FLEET, str(self.fleet), "--write")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(json.loads(target.read_text()), {FLEET: str(self.fleet)})
+        self.assertIn(ar.POINTER_KEY, self.file.read_text())
 
 
 if __name__ == "__main__":

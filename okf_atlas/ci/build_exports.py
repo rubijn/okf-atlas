@@ -59,7 +59,9 @@ from okf_atlas.ci.lib import schemas as schema_lib  # noqa: E402
 # Export format 2.0 (ADR 0011 §4): a format id that names no atlas, and the
 # `atlas` key (the `name` of atlas.json) in every manifest and descriptor.
 FORMAT = "okf-atlas-export"
-FORMAT_VERSION = "2.0"
+# 2.1 (ADR 0012, amendment of 2026-12-20): the optional key `zone` in manifests and
+# descriptors; relation values `<atlas>:<id>` in private records only.
+FORMAT_VERSION = "2.1"
 
 # Fields left out of content_hash: they move on every re-verification without
 # any fact changing (schemas/export-format.md, "content_hash").
@@ -202,6 +204,19 @@ def public_fields(fields: dict, ts: schema_lib.TypeSchema) -> dict:
     """Publishable fields only, the x-public-derived fields, and `unconfirmed`
     restricted to publishable field names (dropped when that leaves it empty)."""
     out = {k: v for k, v in fields.items() if ts.fields[k].publishable}
+    # A relation to another atlas names an entity of that atlas: it travels in the private
+    # export only (ADR 0012, amendment of 2026-12-20).
+    for k in [k for k in out if ts.fields[k].relation]:
+        v = out[k]
+        if isinstance(v, str) and bundle.split_target(v)[0] is not None:
+            del out[k]
+        elif isinstance(v, list):
+            kept = [x for x in v if not (isinstance(x, str) and bundle.split_target(x)[0] is not None)]
+            if len(kept) != len(v):
+                if kept:
+                    out[k] = kept
+                else:
+                    del out[k]
     for d in ts.derived:
         try:
             out[d["name"]] = schema_lib.resolve_path(fields, d["from"])
@@ -277,6 +292,8 @@ def build_export(name: str, entities: list, types: dict, meta: dict,
                          "excluded_fields": list(HASH_EXCLUDED)},
         "counts": counts,
     }
+    if meta.get("zone"):
+        manifest["zone"] = meta["zone"]
     members["manifest.json"] = _json_bytes(manifest)
     for prefix, root in extra_trees:
         for rel, path in bundle.tree_files(root):
@@ -392,7 +409,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
 def descriptor(export: Export, archive_rel: str, archive: bytes) -> dict:
     """Content of <version>/export.json, and of latest.json for the newest version."""
     m = export.manifest
-    return {
+    out = {
         "format": FORMAT,
         "format_version": FORMAT_VERSION,
         "atlas": m["atlas"],
@@ -404,12 +421,16 @@ def descriptor(export: Export, archive_rel: str, archive: bytes) -> dict:
         "archive_size": len(archive),
         "counts": m["counts"],
     }
+    if "zone" in m:
+        out["zone"] = m["zone"]
+    return out
 
 
 # ---------------------------------------------------------------------------
 
 def build(version: str, atlas: Path, schemas: Path, index: Path, out: Path,
-          built_at: Optional[str] = None, *, atlas_name: str) -> dict:
+          built_at: Optional[str] = None, *, atlas_name: str,
+          zone: Optional[dict] = None) -> dict:
     """Build both exports of the atlas named `atlas_name` (the `name` of its
     atlas.json) and write them under `out`. Returns {name: archive path}.
     Raises BuildError (nothing written) on any problem."""
@@ -446,7 +467,7 @@ def build(version: str, atlas: Path, schemas: Path, index: Path, out: Path,
         raise BuildError(problems)
     entities = load_entities(atlas, types)
     meta = {"atlas": atlas_name, "version": version, "built_at": built_at, "okf_version": okf,
-            "schemas_digest": schema_lib.schemas_digest(schemas)}
+            "schemas_digest": schema_lib.schemas_digest(schemas), "zone": zone}
     private = build_export("private", entities, types, meta, extra_trees=trees)
     public = build_export("public", entities, types, meta)
 
@@ -496,7 +517,8 @@ def main(argv=None) -> int:
         return 2
     try:
         written = build(args.version, args.atlas, args.schemas, args.index, args.out,
-                        args.built_at, atlas_name=config.name)
+                        args.built_at, atlas_name=config.name,
+                        zone=config.zone.as_dict() if config.zone else None)
     except BuildError as e:
         for p in e.problems:
             print(f"error: {p}", file=sys.stderr)

@@ -118,7 +118,7 @@ class FixtureExportTests(unittest.TestCase):
             self.assertEqual(archive, self.ws.out / name / VERSION / f"atlas-{name}.tar.gz")
             self.assertEqual(d["archive_sha256"], hashlib.sha256(archive.read_bytes()).hexdigest())
             self.assertEqual((d["format"], d["format_version"], d["export"], d["version"]),
-                             ("okf-atlas-export", "2.0", name, VERSION))
+                             ("okf-atlas-export", "2.1", name, VERSION))
             self.assertEqual(d["atlas"], "example-atlas")
         self.assertEqual(sorted(p.relative_to(self.ws.out).as_posix()
                                 for p in self.ws.out.rglob("*") if p.is_file()),

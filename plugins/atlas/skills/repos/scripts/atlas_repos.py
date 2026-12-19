@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Read and edit `local-repos.json`, the per-machine map of an atlas's repo entities to clones.
 
-`local-repos.json` sits at the root of an atlas (the folder holding `atlas.json`), is
-git-ignored, and maps a `repo` entity ID to the path of its clone on this machine: one path,
+`local-repos.json` maps a `repo` entity ID to the path of its clone on this machine: one path,
 or a list when several checkouts exist (the first is the canonical one). okf-atlas ADR 0010.
+When the atlas is installed in the atlas home of this machine (`atlas home install`, ADR 0012),
+the file is `<home>/<atlas>/local-repos.json` and the catalogue is the installed export, so every
+mode works outside an atlas clone. Otherwise it is `local-repos.json` at the root of the atlas
+clone (the folder holding `atlas.json`), git-ignored.
 
     atlas_repos.py [--atlas DIR] resolve <id|name|path>
     atlas_repos.py [--atlas DIR] add <id|name> <path> [--canonical] [--write]
@@ -11,8 +14,9 @@ or a list when several checkouts exist (the first is the canonical one). okf-atl
     atlas_repos.py [--atlas DIR] scan <dir> [--max-depth N] [--only ID]... [--skip ID]... [--write]
     atlas_repos.py [--atlas DIR] check
 
-Mutating commands print the change and write nothing unless `--write` is given. The only file
-ever written is `<atlas>/local-repos.json`, and only when Git ignores it there.
+`--atlas` takes an atlas clone or the key of an installed atlas. Mutating commands print the
+change and write nothing unless `--write` is given. The only file ever written is that
+`local-repos.json`: in the home, or at an atlas root only when Git ignores it there.
 
 Standard library only, Python 3.10+. Exit 0 ok, 1 refused or nothing matched, 2 could not run.
 """
@@ -32,6 +36,8 @@ from pathlib import Path
 LOCAL_FILE = "local-repos.json"
 MARKER = "atlas.json"       # an atlas is any folder holding this file (ADR 0001)
 ENV_ROOT = "OKF_ATLAS_ROOT"  # the atlas root, as the engine reads it
+ENV_HOME = "OKF_ATLAS_HOME"  # the atlas home, as the engine reads it (ADR 0012)
+POINTER_KEY = "$moved_to"    # what `atlas home install` leaves at the root when it moves the file
 PLACEHOLDER = re.compile(r"^\$\{(\w+)\}$")
 
 # Directories never descended into by `scan`: build output, dependencies, vendored code,
@@ -193,6 +199,50 @@ def find_atlas(explicit: str | None, cwd: Path) -> tuple[Path, str]:
                   "upwards. Pass --atlas <path>.")
 
 
+def home_dir() -> Path:
+    return Path(os.environ.get(ENV_HOME) or "~/.config/okf-atlas").expanduser().absolute()
+
+
+def installed_keys(home: Path) -> list[str]:
+    """Keys of the atlases installed in the home: folders holding `installed.json` and `current`."""
+    if not home.is_dir():
+        return []
+    return sorted(d.name for d in home.iterdir()
+                  if d.is_dir() and (d / "installed.json").is_file() and (d / "current").exists())
+
+
+def atlas_name(root: Path) -> str | None:
+    try:
+        name = json.loads((root / MARKER).read_text(encoding="utf-8")).get("name")
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return None
+    return name if isinstance(name, str) else None
+
+
+def locate(explicit: str | None, cwd: Path) -> tuple[Path | None, Path | None, str]:
+    """(atlas clone or None, home folder of the atlas or None, how it was found).
+
+    The home copy comes first: an installed key given with --atlas, else the clone found as
+    `find_atlas` does when its `name` is installed, else the only installed atlas."""
+    home = home_dir()
+    keys = installed_keys(home)
+    if explicit and explicit in keys and "/" not in explicit:
+        return None, home / explicit, f"--atlas {explicit}, installed in {home}"
+    try:
+        root, how = find_atlas(explicit, cwd)
+    except Refused:
+        if explicit or not keys:
+            raise
+        if len(keys) > 1:
+            raise Refused(f"Not inside an atlas, and several atlases are installed in {home}: "
+                          f"{', '.join(keys)}. Pass --atlas <key>.") from None
+        return None, home / keys[0], f"the only atlas installed in {home}"
+    name = atlas_name(root)
+    if name in keys:
+        return root, home / name, f"{how}; installed in {home}"
+    return root, None, how
+
+
 # --- git --------------------------------------------------------------------------------
 
 
@@ -227,29 +277,31 @@ def git_remotes(path: Path) -> list[tuple[str, str | None]]:
 
 
 class Atlas:
-    def __init__(self, root: Path) -> None:
+    """The repo entities of one atlas and its `local-repos.json`.
+
+    `home` (the atlas's folder in the atlas home) wins over `root` (an atlas clone): the
+    catalogue is then the installed export and the file is `<home>/local-repos.json`."""
+
+    def __init__(self, root: Path | None, home: Path | None = None) -> None:
         self.root = root
-        self.file = root / LOCAL_FILE
-        forges = self._forges(root / MARKER)
+        self.home = home
+        self.legacy_file = root / LOCAL_FILE if root else None
+        if home is not None:
+            self.file = home / LOCAL_FILE
+        else:
+            target = pointer_target(self.legacy_file)
+            self.file = Path(target) if target else self.legacy_file
+        self.in_home = home is not None or self.file != self.legacy_file
+        forges = self._forges(root / MARKER) if root else []
         self.github_hosts = set(GITHUB_HOSTS) | {
             str(f.get("host", "")).lower() for f in forges if f.get("type") == "github" and f.get("host")}
         self.repos: dict[str, dict] = {}  # repo entity ID -> frontmatter fields
         self.all_ids: set[str] = set()
-        catalog = root / "index" / "catalog.jsonl"
-        if not catalog.is_file():
-            raise Refused(f"{catalog} not found. Run `atlas index` in {root}.")
-        for n, line in enumerate(catalog.read_text(encoding="utf-8").splitlines(), 1):
-            if not line.strip():
-                continue
-            try:
-                entity = json.loads(line)
-            except json.JSONDecodeError as exc:
-                raise Refused(f"{catalog}:{n} is not valid JSON ({exc.msg}). Run `atlas index --check`.") from exc
-            self.all_ids.add(entity["id"])
-            if entity.get("type") == "repo":
-                self.repos[entity["id"]] = entity.get("fields", {})
-        names = root / "index" / "names.json"
-        self.names: dict[str, list[str]] = json.loads(names.read_text(encoding="utf-8")) if names.is_file() else {}
+        self.names: dict[str, list[str]] = {}
+        if home is not None:
+            self._load_installed(home / "current")
+        else:
+            self._load_index(root / "index", f"Run `atlas index` in {root}.")
         self.by_resource: dict[str, list[str]] = {}
         for eid, fields in self.repos.items():
             key = normalise_remote(fields.get("resource"), self.github_hosts)
@@ -258,6 +310,44 @@ class Atlas:
         # Hosts the atlas knows: those of its `resource` values and of its forges table.
         self.hosts = {k.split("/", 1)[0] for k in self.by_resource}
         self.hosts |= {str(f.get("host", "")).lower() for f in forges if f.get("host")}
+
+    def _load_index(self, index: Path, remedy: str) -> None:
+        catalog = index / "catalog.jsonl"
+        if not catalog.is_file():
+            raise Refused(f"{catalog} not found. {remedy}")
+        for n, line in enumerate(catalog.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                entity = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise Refused(f"{catalog}:{n} is not valid JSON ({exc.msg}). {remedy}") from exc
+            self.all_ids.add(entity["id"])
+            if entity.get("type") == "repo":
+                self.repos[entity["id"]] = entity.get("fields", {})
+        names = index / "names.json"
+        self.names = json.loads(names.read_text(encoding="utf-8")) if names.is_file() else {}
+
+    def _load_installed(self, current: Path) -> None:
+        """The installed export: `index/` when private, else `entities/` and `catalogue.json`."""
+        remedy = f"Run `atlas home update` (installed export in {current})."
+        if (current / "index" / "catalog.jsonl").is_file():
+            self._load_index(current / "index", remedy)
+            return
+        try:
+            cat = json.loads((current / "catalogue.json").read_text(encoding="utf-8"))
+            repos = json.loads((current / "entities" / "repo.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise Refused(f"cannot read the installed export ({exc}). {remedy}") from exc
+        for e in cat.get("entities", []):
+            self.all_ids.add(e["id"])
+            for name in [e["id"], e["id"].rsplit("/", 1)[-1], e.get("title") or "", *e.get("aliases", [])]:
+                if name:
+                    hits = self.names.setdefault(normalise_name(name), [])
+                    if e["id"] not in hits:
+                        hits.append(e["id"])
+        for rec in repos.get("entities", []):
+            self.repos[rec["id"]] = rec.get("fields", {})
 
     @staticmethod
     def _forges(config: Path) -> list[dict]:
@@ -321,6 +411,19 @@ def as_list(value) -> list[str]:
     return [value] if isinstance(value, str) else list(value)
 
 
+def pointer_target(path: Path | None) -> str | None:
+    """The home path a root `local-repos.json` points to, once `atlas home install` moved it."""
+    if path is None or not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if isinstance(data, dict) and set(data) == {POINTER_KEY} and isinstance(data[POINTER_KEY], str):
+        return data[POINTER_KEY]
+    return None
+
+
 def read_local(atlas: Atlas) -> dict[str, list[str]]:
     if not atlas.file.is_file():
         return {}
@@ -345,7 +448,15 @@ def render(data: dict[str, list[str]]) -> str:
 
 
 def ensure_ignored(atlas: Atlas) -> None:
-    """Refuse unless Git ignores local-repos.json at the atlas root and does not track it."""
+    """Refuse unless the file is in the home outside any Git working tree, or Git ignores
+    local-repos.json at the atlas root and does not track it."""
+    if atlas.in_home:
+        parent = atlas.file.parent.resolve()
+        for d in (parent, *parent.parents):
+            if (d / ".git").exists():
+                raise Refused(f"{atlas.file} is inside the Git working tree {d}; the atlas home must "
+                              f"not be (ADR 0012). Nothing written.")
+        return
     if git(atlas.root, "ls-files", "--error-unmatch", LOCAL_FILE) is not None:
         raise Refused(f"{atlas.file} is tracked by Git. It must never be committed; untrack it first.")
     r = subprocess.run(["git", "-C", str(atlas.root), "check-ignore", "-q", LOCAL_FILE],
@@ -358,7 +469,8 @@ def ensure_ignored(atlas: Atlas) -> None:
 def write_local(atlas: Atlas, data: dict[str, list[str]]) -> None:
     ensure_ignored(atlas)
     text = render(data)
-    fd, tmp = tempfile.mkstemp(dir=atlas.root, prefix=".local-repos.", suffix=".tmp")
+    atlas.file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, tmp = tempfile.mkstemp(dir=atlas.file.parent, prefix=".local-repos.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
@@ -624,8 +736,9 @@ def finish(atlas: Atlas, data: dict[str, list[str]], write: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--atlas", help="atlas root, the folder holding atlas.json (default: $OKF_ATLAS_ROOT, "
-                        "the current directory or a parent, then a linked repo of the nearest context.json)")
+    parser.add_argument("--atlas", help="the key of an atlas installed in the atlas home, or an atlas root "
+                        "(the folder holding atlas.json); default: $OKF_ATLAS_ROOT, the current directory or "
+                        "a parent, a linked repo of the nearest context.json, then the only installed atlas")
     sub = parser.add_subparsers(dest="mode", required=True)
     p = sub.add_parser("resolve", help="entity ID/name -> path(s), or path -> entity ID")
     p.add_argument("target")
@@ -648,9 +761,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        root, how = find_atlas(args.atlas, Path.cwd().resolve())
-        atlas = Atlas(root)
-        print(f"atlas: {root} ({how}); {len(atlas.repos)} repo entit{'y' if len(atlas.repos) == 1 else 'ies'}")
+        root, home, how = locate(args.atlas, Path.cwd().resolve())
+        atlas = Atlas(root, home)
+        print(f"atlas: {home or root} ({how}); {len(atlas.repos)} repo entit{'y' if len(atlas.repos) == 1 else 'ies'}")
+        print(f"map:   {atlas.file}")
+        if (atlas.in_home and atlas.legacy_file and atlas.legacy_file.is_file()
+                and not pointer_target(atlas.legacy_file)):
+            print(f"warning: {atlas.legacy_file} is still at the atlas root and is not read; "
+                  "`atlas home install` offers to move it into the home.")
         data = read_local(atlas)
         if args.mode in ("resolve", "check") and atlas.file.exists():
             try:

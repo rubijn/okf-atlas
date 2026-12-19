@@ -7,8 +7,9 @@ anything. `CLAUDE.md` imports it and adds only Claude Code specifics.
 
 okf-atlas is the engine of *technical atlases*: Markdown knowledge bases in the Open Knowledge
 Format (OKF v0.2), read first by AI agents. It ships the per-type schemas, a validator and linter,
-a generated index, collectors (GitLab, GitHub, AWS, OVH) and versioned exports, as one Python
-package with no dependency, plus the Claude Code plugin `atlas`. Nothing is released yet; the
+a generated index, collectors (GitLab, GitHub, AWS, OVH), versioned exports and the atlas home
+(exports installed once per machine for every agent), as one Python package with no dependency,
+plus the Claude Code plugin `atlas`. Nothing is released yet; the
 first release, `v1.0`, reads and writes the export format 2.0 only. Details: [`README.md`](README.md).
 
 This repository is **public** (MIT). Each atlas is a separate, private repository configured by
@@ -31,11 +32,12 @@ git config core.hooksPath hooks                    # once per clone: the pre-pus
 | --- | --- |
 | `okf_atlas/ci/` | validator, secret scan, value guard, index, exports, stale issues, next version |
 | `okf_atlas/collect/` | the collector library and the GitLab, GitHub, AWS and OVH collectors |
-| `okf_atlas/schemas/` | the shared contract: type schemas, export format, consumer contract, writing guide |
+| `okf_atlas/home/` | `atlas home`: the atlas home of a machine (ADR 0012) |
+| `okf_atlas/schemas/` | the shared contract: type schemas, export format, consumer contract, link-layer format, writing guide |
 | `plugins/atlas/` | the Claude Code plugin `atlas`, listed by `.claude-plugin/marketplace.json` |
 | `tests/` | the tests; every fixture is fictional |
 | `tools/literal_scan.py`, `hooks/pre-push` | the company-literal guards (README, "Company literals") |
-| `docs/adr/` | Architecture decision records: `NNNN-slug.md`, indexed by [`docs/adr/README.md`](docs/adr/README.md). They have no `Tasks` checklist. |
+| `docs/adr/` | Architecture decision records: `NNNN-slug.md`, indexed by [`docs/adr/README.md`](docs/adr/README.md). They have no `Tasks` checklist. `okf_atlas/adr` links here so that the package ships them. |
 | `docs/ci-fragment.md` | the GitLab pipeline an atlas copies |
 
 ## Decided and built
@@ -57,6 +59,8 @@ task by task here.
 | Index, search and lint | 0009 | Partly: not released yet |
 | Local paths | 0010 | Partly: not released yet |
 | Forge key, citation prefix per atlas and export format 2.0 | 0011 | Partly: not released yet |
+| Atlas home | 0012 | Partly: `file://` install tested; `s3://` and `https://` tested with fakes only; no real machine install yet |
+| Zones, relations across atlases, link layers | 0012, amendment of 2026-12-20 | Partly: built and tested on fictional atlases; no atlas declares a zone yet |
 
 ## Rules
 
@@ -72,3 +76,6 @@ task by task here.
   `plugins/atlas/.claude-plugin/plugin.json` and in the catalog, with a line in
   `plugins/atlas/CHANGELOG.md`. The plugin `name` never changes once published.
 - **Source repositories are read-only** for the plugin's agent and skills (see their files).
+- **The atlas home of this machine is never touched by tests or development runs.** Tests get a
+  temporary `$OKF_ATLAS_HOME` and `$HOME` (`tests/__init__.py`); try `atlas home` by hand only
+  with `OKF_ATLAS_HOME` and `HOME` pointing to a scratch folder.

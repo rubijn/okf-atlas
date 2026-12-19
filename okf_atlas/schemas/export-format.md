@@ -30,12 +30,14 @@ Every version is kept; none is deleted (ADR 0006, amendment of 2026-11-13). `<ve
   "atlas": "example-atlas",
   "export": "public",
   "format": "okf-atlas-export",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "version": "2026.11.13.1"
 }
 ```
 
 `archive` is relative to the prefix, in both files, so one parser reads both and `latest.json` stays a plain copy.
+
+`zone` (since 2.1) is present when the atlas declares its zone in `atlas.json`: `{"name": "team", "rank": 1, "side": "alpha"}`, `side` omitted when the zone has none (ADR 0012, amendment of 2026-12-20). The manifest carries the same value. `atlas home install` records it.
 
 **Verifying a version.** To fetch version `V`, read `<prefix>/V/export.json`, check that `format` is `okf-atlas-export`, that `format_version` has a MAJOR you know (§8), that `atlas` is the atlas you consume and that `version` is `V`, download `<prefix>/<archive>`, and compare its SHA-256 with `archive_sha256` before extracting. A consumer pinned to `V` reads `V/export.json`, never `latest.json`; `latest.json` only answers "which version is the newest". A missing `V/export.json` means `V` was never published (a failed upload leaves no descriptor, §7).
 
@@ -67,7 +69,7 @@ atlas-private.tar.gz                      atlas-public.tar.gz
   "atlas": "example-atlas",
   "export": "public",
   "format": "okf-atlas-export",
-  "format_version": "2.0",
+  "format_version": "2.1",
   "okf_version": "0.2",
   "schemas_digest": "sha256:<hex>",
   "version": "2026.11.13.1"
@@ -121,6 +123,8 @@ Public record of the same entity (complete):
 - `fields`, private: the whole frontmatter. Public: the filtered fields of §4.
 - `body`, private only: the Markdown after the frontmatter, with leading blank lines and trailing whitespace removed and one final newline (empty string when there is no body). `path` is the same entity's file inside the archive.
 
+**Relations to another atlas** (since 2.1). A relation value is a bare ID, or `<atlas>:<id>` for an entity of another atlas that this atlas cites (ADR 0012, amendment of 2026-12-20). Private records, `index/catalog.jsonl` and `index/relations.jsonl` carry such values as written. The public export drops them (§4, rule 8).
+
 **Entity IDs.** Grammar (ADR 0002 §4 and its amendment; the same rule as the relation patterns of the schemas): a type folder, `/`, then a slug of lowercase letters, digits and hyphens. `repo/` IDs mirror a GitLab namespace and have two or more slug segments. Doubled, leading or trailing hyphens are valid: they come from converting GitLab paths, where `_` and `.` become `-`. No uppercase, no `_`, no `.`, no `.md`.
 
 ```text
@@ -142,6 +146,7 @@ Examples: `tool/example-tracker`, `deployment/example-tracker-prod`, `repo/examp
 5. Every entity is exported, including `status: draft` and `lifecycle: decommissioned` (`status: deprecated`) ones. Stale entities too (ADR 0008 §5): `stale_after` travels with them.
 6. A field unknown to the entity's schemas, a type folder without schema, or a `type` value that differs from the folder fails the whole build; nothing is dropped silently.
 7. The public content must pass `ci/value_guard.py` (no 12-digit number, no IP address, ADR 0005 rule 6), and both exports `ci/scan_secrets.py`. On any failure nothing is written.
+8. A relation value `<atlas>:<id>` (another atlas) is dropped from the public record: the item from a list, the field when nothing is left. It names an entity of another atlas, whose zone the public export does not know.
 
 ## 5. Catalogue
 
@@ -224,7 +229,7 @@ Publication order (the publish job of `docs/ci-fragment.md`): both archives, the
 - **MAJOR** rises for anything else: a removed or renamed key or file, a changed meaning, a changed archive layout, any change to the `content_hash` steps (every hash would move at once). Consumers must refuse a MAJOR they do not know and keep their pinned version.
 - A schema change (a new field, a field made publishable) is not a format change: it shows in `schemas_digest`, and in the public export only once a field is marked `publishable: true`.
 
-**History.** Format 1 (another format id, 2026-11-13 to 2026-12-08) had no `atlas` key, and `repo` records carried `gitlab_id`. Format 2.0 (ADR 0011): format id `okf-atlas-export`, which names no atlas; the `atlas` key in descriptors and manifests; `repo` records carry `forge` (a key of the atlas's forge table, public) and `forge_id` (the project ID on that forge, private) instead of `gitlab_id`, so every `repo` hash changed once.
+**History.** Format 2.1 (ADR 0012, amendment of 2026-12-20): the optional key `zone` in descriptors and manifests; relation values `<atlas>:<id>` in private records and `index/`, dropped from public records. A 2.0 reader ignores the new key and reads the new values as strings. Format 1 (another format id, 2026-11-13 to 2026-12-08) had no `atlas` key, and `repo` records carried `gitlab_id`. Format 2.0 (ADR 0011): format id `okf-atlas-export`, which names no atlas; the `atlas` key in descriptors and manifests; `repo` records carry `forge` (a key of the atlas's forge table, public) and `forge_id` (the project ID on that forge, private) instead of `gitlab_id`, so every `repo` hash changed once.
 
 ## 9. What is not in the public export, and why
 

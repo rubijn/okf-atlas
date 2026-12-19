@@ -21,4 +21,4 @@ version = {attr = "okf_atlas.__version__"}
 include = ["okf_atlas*"]
 
 [tool.setuptools.package-data]
-"okf_atlas" = ["schemas/*.json", "schemas/*.md", "schemas/examples/*.md", "collect/*/fields.json", "**/*.md"]
+"okf_atlas" = ["adr/*.md", "schemas/*.json", "schemas/*.md", "schemas/examples/*.md", "collect/*/fields.json", "**/*.md"]

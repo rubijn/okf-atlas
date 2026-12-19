@@ -21,7 +21,7 @@
       "description": "What the alert watches: the bare ID of a deployment, a service or a tool (ADR 0003 §3, §5, amendment 7).",
       "publishable": true,
       "type": "string",
-      "pattern": "^(?:(?:deployment|service|tool)/[a-z0-9-]+)$",
+      "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?(?:(?:deployment|service|tool)/[a-z0-9-]+)$",
       "x-relation": [
         "deployment",
         "service",
