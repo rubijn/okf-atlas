@@ -1,14 +1,21 @@
 ---
 name: repos
-description: Find the local clone of an atlas repo entity, or the atlas entity of a local clone, through the per-machine local-repos.json, and add, remove, scan or check its entries. Use when you need the code of a repository the atlas names (a repo/... ID, an atlas citation, a repo name), when the user asks which atlas entity a checkout is, or when the user runs /atlas:repos resolve, add, remove, scan or check.
+description: Find the local clone of an atlas repo entity, or the atlas entity of a local clone, through the per-machine local-repos.json (in the atlas home when the atlas is installed there), and add, remove, scan or check its entries. Use when you need the code of a repository the atlas names (a repo/... ID, an atlas citation, a repo name), when the user asks which atlas entity a checkout is, or when the user runs /atlas:repos resolve, add, remove, scan or check.
 argument-hint: resolve|add|remove|scan|check [args]
 allowed-tools: ["Read", "AskUserQuestion", "Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/repos/scripts/atlas_repos.py:*)"]
 ---
 
-Map the `repo` entities of an atlas to clones on this machine (okf-atlas ADR 0010). The map is
-`local-repos.json` at the atlas root, the folder that holds `atlas.json`: git-ignored, per
-machine, never committed. Read `references/local-repos.md` before a write, or when the
-script's output surprises you.
+Map the `repo` entities of an atlas to clones on this machine (okf-atlas ADR 0010, ADR 0012).
+The map is `local-repos.json`, per machine, never committed:
+
+- when the atlas is installed in the atlas home (`atlas home install`), it is
+  `<home>/<atlas>/local-repos.json` (`$OKF_ATLAS_HOME`, else `~/.config/okf-atlas/`) and the
+  repo entities come from the installed export, so every mode works from any folder;
+- otherwise it is `local-repos.json` at the atlas root, the folder that holds `atlas.json`,
+  git-ignored.
+
+The script's first lines say which atlas and which file it uses. Read
+`references/local-repos.md` before a write, or when the script's output surprises you.
 
 Every operation goes through the bundled script. Never edit `local-repos.json` by hand:
 
@@ -16,11 +23,12 @@ Every operation goes through the bundled script. Never edit `local-repos.json` b
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/repos/scripts/atlas_repos.py" [--atlas <dir>] <mode> ...
 ```
 
-The script finds the atlas itself, first match wins: `--atlas`, then `$OKF_ATLAS_ROOT`, then
-the current directory or a parent holding `atlas.json`, then the linked repository of the
-nearest `context.json` whose folder holds `atlas.json` (`${VAR}` read from that project's
-`.env`). When it finds none, or several linked atlases, ask the user for the path and pass
-`--atlas`. Never guess a path.
+The script finds the atlas itself, first match wins: `--atlas` (an installed atlas key, or an
+atlas clone), then `$OKF_ATLAS_ROOT`, then the current directory or a parent holding
+`atlas.json`, then the linked repository of the nearest `context.json` whose folder holds
+`atlas.json` (`${VAR}` read from that project's `.env`), then the only atlas installed in the
+home. A clone whose atlas is installed uses the home copy. When it finds none, or several,
+ask the user which atlas and pass `--atlas`. Never guess a path.
 
 `$ARGUMENTS` starts with the mode. No mode, or another word: ask which one, and stop.
 
@@ -61,17 +69,23 @@ Say why, in one line, and stop. In particular:
 - **No repo entity yet**: the catalog has no `repo` entity. Nothing can be mapped until a
   forge collector (`atlas collect gitlab` or `atlas collect github`, ADR 0007) or a migration
   has written `repo` entities.
+- **Still at the atlas root and is not read**: the atlas is installed in the home, but an old
+  root file was never moved. Suggest `atlas home install <source>` again, which offers the move.
+- **Inside the Git working tree**: the home sits in a Git repository; tell the user to set
+  `$OKF_ATLAS_HOME` elsewhere and install again.
 - **Not git-ignored**: tell the user to add `local-repos.json` to the atlas's `.gitignore`.
   Do not edit that file yourself.
 - **Former path of**: the clone's remote points at the old forge path of a repo. Suggest
   `git remote set-url origin <new url>` to the user; do not run it.
-- **Several atlases**: the nearest `context.json` links more than one. Ask which, then pass
-  `--atlas`.
+- **Several atlases**: the nearest `context.json` links more than one, or several are installed
+  in the home. Ask which, then pass `--atlas` (a key of the home, or a path).
 
 ## Never
 
 - Write a local path into the atlas (`atlas/`, `index/`, an entity or any committed file), or
-  `local-repos.json` anywhere but the atlas root. The script enforces the second.
+  `local-repos.json` anywhere but the home folder of the atlas or, when it is not installed,
+  the atlas root. The script enforces the second.
+- Edit anything else in the atlas home (the installed export is read-only).
 - Commit, stage, fetch or pull anything, in the atlas or in a clone.
 - Read `.env` values other than the one variable of a linked repository, or `*.pem` and
   similar files in a clone.

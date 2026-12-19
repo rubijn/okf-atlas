@@ -8,9 +8,11 @@
     atlas [--root DIR] stale [...]          the stale-entity issues (--dry-run to look only)
     atlas [--root DIR] next-version [...]   the next export version
     atlas [--root DIR] collect gitlab|github|aws|ovh [...]   a collector (an admin's workstation only)
+    atlas home install|update|status|lookup|uninstall [...]  the atlas home of this machine (ADR 0012)
 
 The atlas is the folder that holds `atlas.json`: `--root`, else `$OKF_ATLAS_ROOT`,
-else the working directory or one of its parents. Each sub-command runs from the
+else the working directory or one of its parents. `atlas home` needs no atlas: it works
+on the home ($OKF_ATLAS_HOME, else ~/.config/okf-atlas). Each sub-command runs from the
 atlas root and keeps its own options (`atlas <command> --help`).
 """
 from __future__ import annotations
@@ -56,6 +58,11 @@ def main(argv: list | None = None) -> int:
     if not argv or argv[0] in ("-h", "--help"):
         return usage(0 if argv else 2)
     command, rest = argv[0], argv[1:]
+    if command == "home":
+        if root is not None:          # the clone whose local-repos.json `install` may move
+            os.environ[atlas_root.ENV] = str(root.resolve())
+        from okf_atlas.home import cli as home_cli
+        return home_cli.main(rest)
     if command == "collect":
         if not rest or rest[0] not in COLLECTORS:
             print(f"atlas collect: one of {', '.join(COLLECTORS)}", file=sys.stderr)

@@ -1,0 +1,16 @@
+{
+  "description": "Opt-in: at session start, say when an atlas installed in the atlas home is stale (okf-atlas ADR 0012). Silent unless OKF_ATLAS_HOME_HOOK=1.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/atlas_home_status.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

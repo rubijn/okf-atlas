@@ -190,6 +190,14 @@ Hashes of one entity differ between the exports and are only comparable within o
 
 Decided (ADR 0006, amendment of 2026-11-13): every export version is kept and nothing is deleted, so a version pinned in `atlas.lock` can always be fetched and verified through its `<version>/export.json`. "Version not available" therefore means a version that was never published, not one that expired.
 
+## 8. The atlas home of a machine
+
+An atlas home (ADR 0012) is a consumer of this contract for people and agents, not for a pipeline. `atlas home install` and `update` apply section 1, steps 2 to 6 (descriptor checks, SHA-256 before extraction, safe extraction, manifest checks) and keep the last three versions under `~/.config/okf-atlas/<atlas>/versions/` (or `$OKF_ATLAS_HOME`), with `current` pointing to the one in use. It has no `atlas.lock` and no drift check: it always follows the newest version of its channel, and says when it was last checked more than 7 days ago.
+
+- The home is a generated folder in the sense of section 1, step 7: never edited by hand, never inside a Git working tree or a synced folder, never committed.
+- An agent that reads it cites entities with the syntax of section 3, `<atlas>:<id>`. A repository whose text an agent writes from the home is a consumer like any other: it pins its own lock and runs its own drift check.
+- What section 1 forbids for the private export holds for a private install: no body, private field, hash or local path copied into anything published.
+
 ## Appendix: export fields used
 
 | Field | Defined in `export-format.md` |

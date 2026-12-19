@@ -2,8 +2,14 @@
 
 ## The file
 
-At the atlas root, the folder that holds `atlas.json`. Git-ignored, one per machine
-(okf-atlas ADR 0010, decision 2).
+One per atlas and per machine (okf-atlas ADR 0010, decision 2, amended by ADR 0012):
+
+- **installed atlas**: `<home>/<atlas>/local-repos.json`, where `<home>` is `$OKF_ATLAS_HOME`,
+  else `~/.config/okf-atlas`, and `<atlas>` the atlas key. The script refuses to write it when
+  the home sits inside a Git working tree.
+- **atlas not installed**: at the atlas root, the folder that holds `atlas.json`, git-ignored.
+  If that root file is the pointer `{"$moved_to": "<path>"}` that `atlas home install` leaves
+  when it moves the file, the script reads and writes the path it names.
 
 ```json
 {
@@ -21,15 +27,17 @@ At the atlas root, the folder that holds `atlas.json`. Git-ignored, one per mach
 - Written with sorted keys, 2-space indent, UTF-8, final newline, through a temp file and an
   atomic rename. Any manual formatting is lost on the next write.
 
-Before any write, and again before it prints a dry run, the script refuses unless
-`git check-ignore` says `local-repos.json` is ignored at the atlas root and Git does not
+Before any write to a root file, and again before it prints a dry run, the script refuses
+unless `git check-ignore` says `local-repos.json` is ignored at the atlas root and Git does not
 track it. `resolve` and `check` only warn.
 
 ## Finding the atlas
 
-An atlas is any folder that holds `atlas.json` (ADR 0001). First match wins:
+An atlas is any folder that holds `atlas.json` (ADR 0001), or an atlas installed in the atlas
+home (ADR 0012). First match wins:
 
-1. `--atlas <dir>`. It must hold `atlas.json`, or the script refuses.
+1. `--atlas <key or dir>`. A key of an installed atlas selects the home copy; otherwise the
+   folder must hold `atlas.json`, or the script refuses.
 2. `$OKF_ATLAS_ROOT`, the same variable the engine reads. Same check.
 3. The current directory or one of its parents.
 4. The nearest `context.json` upwards (a project's list of linked repositories). Each
@@ -38,9 +46,20 @@ An atlas is any folder that holds `atlas.json` (ADR 0001). First match wins:
    The dependency whose folder holds `atlas.json` is the atlas. If several do, the script
    refuses: pass `--atlas`. If none does, it refuses and names the dependencies whose
    variable is not set. Only the nearest `context.json` counts.
-5. Otherwise it refuses: ask the user, then pass `--atlas`.
+5. The only atlas installed in the home. With several installed, it refuses: pass `--atlas`.
+6. Otherwise it refuses: ask the user, then pass `--atlas`.
+
+A clone found by steps 1 to 4 whose `name` (in `atlas.json`) is installed in the home uses the
+home copy: the file and the catalogue below come from the home.
 
 ## What it reads in the atlas
+
+From an installed atlas, the same files in `<home>/<atlas>/current/` (the installed export):
+`index/catalog.jsonl` and `index/names.json` for a private install; `catalogue.json` (names,
+from IDs, slugs, titles and aliases) and `entities/repo.json` (the `resource` of each repo) for
+a public one. `atlas.json` is read only when a clone was found too.
+
+From an atlas clone:
 
 - `atlas.json`: only the `forges` table, for each forge its `type` and `host`. Every forge
   host is a known host; a `github` forge's host gets the GitHub URL rules below.

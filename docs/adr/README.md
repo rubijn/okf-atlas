@@ -15,3 +15,4 @@ The generic rules of every atlas built with okf-atlas. The code and the document
 | [0009](0009-index-search-and-lint.md) | Index, search and lint |
 | [0010](0010-local-paths.md) | Local paths |
 | [0011](0011-forge-key-citation-prefix-and-export-format-2.md) | Forge key, citation prefix per atlas and export format 2.0 |
+| [0012](0012-atlas-home.md) | Atlas home |

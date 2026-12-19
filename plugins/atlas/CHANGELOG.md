@@ -3,6 +3,16 @@
 Versions follow semver and must match the `atlas` entry in `.claude-plugin/marketplace.json` at
 the repository root.
 
+## 0.2.0
+
+- New skill `lookup` (`/atlas:lookup <name>`): answers from the atlases installed in the atlas
+  home (engine ADR 0012, `atlas home lookup`), with citation, clone and relations.
+- Skill `repos`: an atlas installed in the home is read and written there first
+  (`<home>/<atlas>/local-repos.json`, the installed catalogue), so every mode works outside an
+  atlas clone; `--atlas` also takes an installed key; the pointer left at the root by
+  `atlas home install` is followed.
+- Opt-in `SessionStart` hook: a stale-install line when `OKF_ATLAS_HOME_HOOK=1`.
+
 ## 0.1.1
 
 - `CHANGELOG.md` added; no behaviour change.
