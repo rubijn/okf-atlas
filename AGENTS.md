@@ -59,8 +59,8 @@ task by task here.
 | Index, search and lint | 0009 | Partly: not released yet |
 | Local paths | 0010 | Partly: not released yet |
 | Forge key, citation prefix per atlas and export format 2.0 | 0011 | Partly: not released yet |
-| Atlas home | 0012 | Partly: `file://` install tested; `s3://` and `https://` tested with fakes only; no real machine install yet |
-| Zones, relations across atlases, link layers | 0012, amendment of 2026-12-20 | Partly: built and tested on fictional atlases; no atlas declares a zone yet |
+| Atlas home | 0012 | Partly: installed on a real machine from `file://` sources; `s3://` and `https://` tested with fakes only |
+| Zones, relations across atlases, link layers | 0012, amendment of 2026-12-20 | Partly: real atlases declare zones and a real link layer is installed on one machine |
 
 ## Rules
 
