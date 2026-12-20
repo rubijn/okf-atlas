@@ -74,6 +74,21 @@
         "product"
       ]
     },
+    "depends_on": {
+      "description": "Repositories and tools this repository depends on to build or run: code it vendors, imports or calls, as bare entity IDs, or <atlas>:<id> for another atlas (ADR 0003, amendment of 2026-12-20). A list without duplicates. Not a parent: part_of stays the only link to what the repository belongs to.",
+      "publishable": false,
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?(?:tool/[a-z0-9-]+|repo(?:/[a-z0-9-]+){2,})$"
+      },
+      "x-relation": [
+        "repo",
+        "tool"
+      ]
+    },
     "language": {
       "description": "Language; free text (ADR 0003 §3, amendment 2).",
       "publishable": true,
