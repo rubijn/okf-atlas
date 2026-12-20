@@ -293,6 +293,10 @@ class LinkLayerChecks(Base):
         code, out = self.home_cmd("links", "check", folder.as_uri())
         self.assertEqual(code, 0, out)
         self.assertIn("valid link layer bridge", out)
+        repo_to_repo = self.write_links([{"source": f"side-atlas:{FLEET}", "field": "depends_on",
+                                          "target": f"example-atlas:{FLEET}"}])
+        code, out = self.home_cmd("links", "check", str(repo_to_repo))
+        self.assertEqual(code, 0, out)
         self.assertEqual(links.check({"link_layer": 2}), [
             "links.json: keys are atlases, link_layer, name, relations"])
 

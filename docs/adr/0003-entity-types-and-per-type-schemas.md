@@ -163,3 +163,12 @@ A tool often runs in several environments, each at its own address, and a person
 2. `tool.url` stays the address of the production deployment, or the main one when the tool has several production deployments.
 3. `endpoints` keeps the other addresses of the deployment. A URL may appear in both fields.
 4. `url` is publishable (ADR 0005, amendment of the same date).
+
+### 2026-12-20 — `repo.depends_on`
+
+A repository often uses another one: it vendors its code at a pinned commit, imports it as a library, or calls a tool. No field recorded that: `repo.part_of` names only what the repository belongs to (a service, a tool or a product), and a link layer (ADR 0012, amendment of 2026-12-20) accepts only the relation fields of the schemas.
+
+1. `repo` gets an optional field `depends_on`: a list of one or more entity IDs, without duplicates, of the `repo` and `tool` entities the repository depends on to build or run. Each value is a bare ID or `<atlas>:<id>` (ADR 0012, rule 8), so a link layer can use it too.
+2. It is not a parent relation: it does not count for `orphan-no-parent`, and `part_of` stays the only link to what the repository belongs to. The reverse view (what depends on a repository) is read from `index/relations.jsonl` (ADR 0009).
+3. It is hand-written: no collector writes it (ADR 0007).
+4. It is not publishable (ADR 0005), as `service.depends_on`.

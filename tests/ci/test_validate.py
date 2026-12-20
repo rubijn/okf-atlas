@@ -409,6 +409,24 @@ class RuleTests(Workspace):
         self.assertIn((E, self.LAB, "of", "schema-pattern"), got)
         self.assertIn((E, self.LAB, "of", "relation-target-type"), got)
 
+    def test_repo_depends_on_a_tool(self):
+        """repo.depends_on (ADR 0003, amendment of 2026-12-20) names tools and repositories."""
+        self.edit("repo/example-group/apps/example-api.md", "language: Python",
+                  "depends_on:\n  - tool/example-tracker\nlanguage: Python")
+        self.assertOnly()
+
+    def test_repo_depends_on_a_missing_repo(self):
+        self.edit("repo/example-group/apps/example-api.md", "language: Python",
+                  "depends_on:\n  - repo/example-group/libs/example-missing\nlanguage: Python")
+        self.assertOnly((E, self.REPO_ID, "depends_on[0]", "relation-target-exists"))
+
+    def test_repo_depends_on_a_product_is_refused(self):
+        self.edit("repo/example-group/apps/example-api.md", "language: Python",
+                  "depends_on:\n  - product/example-suite\nlanguage: Python")
+        got = self.keys()
+        self.assertIn((E, self.REPO_ID, "depends_on[0]", "schema-pattern"), got)
+        self.assertIn((E, self.REPO_ID, "depends_on[0]", "relation-target-type"), got)
+
     def test_alias_equals_own_id(self):
         self.edit("service/example-link.md", "  - EXL-001", "  - service/example-link")
         (f,) = self.assertFires("alias-no-collision", self.LINK, "aliases[0]")
