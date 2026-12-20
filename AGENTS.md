@@ -54,7 +54,7 @@ task by task here.
 | Provenance and freshness fields | 0004 | Partly: not released yet |
 | Confidentiality and exports | 0005 | Partly: not released yet |
 | Export distribution and consumer contract | 0006 | Partly: not released yet |
-| Admin-run collection and infra-free CI | 0007 | Partly: the GitHub collector has not had its first real run |
+| Admin-run collection and infra-free CI | 0007 | Partly: not released yet; the GitHub collector ran for real on 2026-12-12 and 2026-12-20 |
 | Stale detection and thresholds | 0008 | Partly: not released yet |
 | Index, search and lint | 0009 | Partly: not released yet |
 | Local paths | 0010 | Partly: not released yet |
