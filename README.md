@@ -14,7 +14,7 @@ Each atlas is a separate repository, configured by its own `atlas.json`. This re
 
 ## Status
 
-The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the first real runs of the plugin `atlas` and of the GitHub collector. The rules are in [`docs/adr/`](docs/adr/README.md); an atlas's GitLab pipeline is in [`docs/ci-fragment.md`](docs/ci-fragment.md).
+The code is here, extracted from a working atlas; nothing is released yet. The first release, `v1.0`, will read and write the export format 2.0 only. Still to come before it: the first real run of the plugin `atlas`. The rules are in [`docs/adr/`](docs/adr/README.md); an atlas's GitLab pipeline is in [`docs/ci-fragment.md`](docs/ci-fragment.md).
 
 ## Use
 

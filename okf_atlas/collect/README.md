@@ -141,6 +141,7 @@ Stale entities are still exported (ADR 0008), and the job does not fail on them.
 | `lib/` (shared library: frontmatter write preserving hand-written fields, natural-key matching, redaction, provenance, run report and log entry, dry run) | Written; API in [`lib/README.md`](lib/README.md); tests in `tests/` |
 | `gitlab/fields.json`, `aws/fields.json`, `ovh/fields.json` (declared fields per type) | Written |
 | `gitlab/` collector (`atlas collect gitlab`, `repo` entities) | Written; first real run on 2026-11-14; commands in [`gitlab/README.md`](gitlab/README.md) |
+| `github/` collector (`atlas collect github`, `repo` entities) | Written on 2026-12-08; first real run on 2026-12-12, second on 2026-12-20 with a fine-grained read-only token; commands in [`github/README.md`](github/README.md) |
 | `aws/` collector script | Accounts (`cloud-account`), first run on 2026-11-14; alarms (refresh of the existing `alert` entities), written on 2026-11-15, not run yet; deployments not built |
 | `ovh/` collector script (`atlas collect ovh`, `hosting-site` entities of the OVH and SoYouStart dedicated servers) | Written on 2026-11-15, tested with fakes; not run yet: no token exists, and `ovh/neutral-names.json` has no entry. Commands in [`ovh/README.md`](ovh/README.md) |
 | Read-only AWS permission sets | Built: `AtlasCollectOrg` and `AtlasCollectRead`, applied through `aws-ic-manager`, checked by dry runs on 2026-11-18 ([`aws/permission-sets-runbook.md`](aws/permission-sets-runbook.md)) |
