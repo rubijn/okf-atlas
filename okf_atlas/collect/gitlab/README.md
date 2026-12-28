@@ -50,7 +50,7 @@ All `GET`, through `glab api --method GET`; the endpoint is checked against an a
 | `projects?simple=true` (or `groups/<path>/projects?simple=true&include_subgroups=true&with_shared=false`) | every project |
 | the same with `archived=true` | which projects are archived (`simple` omits the flag) |
 | `users/<username>/projects?simple=true`, and the same with `archived=true` | the own projects of each user of the forge entry |
-| `users?exclude_internal=true` | the person-name deny list for redaction; not called when the forge entry lists `groups` or `users` |
+| `users?exclude_internal=true` | the person-name deny list for redaction; not called when the forge entry lists `groups` or `users`, with or without `--group` |
 
 `simple=true` is on purpose: the full representation that an administrator receives carries the runner registration token and the import URL. Responses stay in memory; nothing is cached on disk.
 

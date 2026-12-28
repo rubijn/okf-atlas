@@ -3,6 +3,12 @@
 Versions follow semver and must match the `atlas` entry in `.claude-plugin/marketplace.json` at
 the repository root.
 
+## 0.3.1
+
+- Skill `repo-onboard`: the GitLab collector runs without `--group` when the forge entry of
+  `atlas.json` lists `groups` or `users`. With an engine that lacks the matching fix, `--group`
+  listed every user of a shared host and did not end.
+
 ## 0.3.0
 
 - Skill `lookup`: relations across atlases and through link layers, both ways, with their
