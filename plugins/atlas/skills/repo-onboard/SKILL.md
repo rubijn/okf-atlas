@@ -33,12 +33,16 @@ DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^origin/||'
 git switch --no-track -c feat/atlas-<project> origin/$DEFAULT
 ```
 
-Then the collector, dry run first, on the top-level group (GitLab) or the owner (GitHub) of the repository:
+Then the collector, dry run first. GitLab: when the forge entry of `atlas.json` lists `groups` or `users`, run it without `--group`, since the entry already sets what is read; otherwise give the top-level group of the repository. GitHub: give the owner.
 
 ```bash
+# GitLab, the forge entry lists `groups` or `users`
+atlas collect gitlab --dry-run                              # must report: created 1, no error
+atlas collect gitlab
+# GitLab, the forge entry lists neither
 atlas collect gitlab --group <top-level group> --dry-run    # must report: created 1, no error
 atlas collect gitlab --group <top-level group>
-# or
+# GitHub
 atlas collect github --owner <owner> --dry-run              # must report: created 1, no error
 atlas collect github --owner <owner>
 
@@ -46,8 +50,8 @@ atlas index && atlas validate && atlas scan && atlas index --check
 ```
 
 - The branch `feat/atlas-<project>` already exists on `origin`, or `index/names.json` already knows the project: the work is done or under review. Report the merge or pull request and stop.
-- The dry run reports `created 0`: the project is excluded, empty (no default branch), in a personal namespace that the forge entry skips, a fork or a private repository the GitHub entry does not collect, or the token cannot see it. Report which, and stop.
-- The run refreshes other entities of the group or owner: that is normal. Keep them in this commit.
+- The dry run reports `created 0`: the project is outside the `groups` and `users` of the forge entry, excluded, empty (no default branch), in a personal namespace that the forge entry skips, a fork or a private repository the GitHub entry does not collect, or the token cannot see it. Report which, and stop.
+- The run refreshes other entities of its scope: that is normal. Keep them in this commit.
 - Show the run report and the diff summary, then ask. On yes, commit the entities, `atlas/log.md` and the index together: `feat(atlas): collect the <project> repository`.
 
 ## 2. Fill the hand-written part of the new entity

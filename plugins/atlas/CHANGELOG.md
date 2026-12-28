@@ -3,7 +3,7 @@
 Versions follow semver and must match the `atlas` entry in `.claude-plugin/marketplace.json` at
 the repository root.
 
-## 0.3.1
+## 0.3.2
 
 - Agent `repo-to-atlas` and skill `repo-onboard`: the engine is found with `atlas engine-path`,
   so an engine installed with `uv tool` or `pipx` works (needs engine 0.3.2).
@@ -11,6 +11,12 @@ the repository root.
   amendment of 2026-12-28).
 - Agent `repo-to-atlas`: says why `generated` is left as it is (engine ADR 0004, amendment of
   2026-12-28).
+
+## 0.3.1
+
+- Skill `repo-onboard`: the GitLab collector runs without `--group` when the forge entry of
+  `atlas.json` lists `groups` or `users`. With an engine that lacks the matching fix, `--group`
+  listed every user of a shared host and did not end.
 
 ## 0.3.0
 
