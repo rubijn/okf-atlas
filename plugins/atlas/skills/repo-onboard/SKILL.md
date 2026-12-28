@@ -15,7 +15,7 @@ Arguments: `$ARGUMENTS`. The first is the repository, as a forge path (`example-
 ## 0. Resolve
 
 1. **The atlas.** The folder that holds `atlas.json` (engine ADR 0001, decision 6): an `--atlas`/`--root` argument, else `$OKF_ATLAS_ROOT`, else the working directory or its first parent that holds `atlas.json`, else the nearest `context.json` upward with a linked repository whose local folder holds `atlas.json` (a `${VAR}` value is read from the environment, else from the `.env` next to that `context.json`: one variable, nothing else). None or several: stop and ask. Work from the atlas root.
-2. **The rules.** Read the atlas's `AGENTS.md` or `CLAUDE.md`, if present. Find the engine schemas with `python3 -c "import okf_atlas, pathlib; print(pathlib.Path(okf_atlas.__file__).parent / 'schemas')"` and read `entity-writing-guide.md`, `repo.schema.json` and `log-format.md` there.
+2. **The rules.** Read the atlas's `AGENTS.md` or `CLAUDE.md`, if present. Find the folder of the installed engine with `atlas engine-path` (`python3 -m okf_atlas engine-path` when `atlas` is not on PATH; both fail: the engine is missing or older than 0.3.2, stop and say so) and read `entity-writing-guide.md`, `repo.schema.json` and `log-format.md` in its `schemas/` folder.
 3. **The forge.** From `atlas.json` read the `forges` table. The repository's host picks the forge entry; its `type` picks the collector (`gitlab` or `github`) and the CLI (`glab` or `gh`). A host that is not in `forges`: stop and say so. The atlas repository's own `origin` remote picks the CLI for the merge or pull request of step 5; it may differ from the repository's forge.
 4. **A local clone was given.** Read its `origin` remote for the forge path. Read its `AGENTS.md` / `CLAUDE.md` first and obey them. The clone is read-only: never read `.env`, `*.pem`, `*.tfvars`, a Terraform state or plan, or a folder its `.gitignore` marks as raw data; never run a build, deploy or `terraform` command there; never fetch, pull or check out. A tracked document may hold personal names or e-mails: cite the file, never copy them.
 5. **Only a forge path was given.** Ask `/atlas:repos resolve` for a clone. No clone: say so and read files through the forge API, `GET` only (`glab api --method GET …`, `gh api --method GET …`).
@@ -60,7 +60,7 @@ The collector seeds `title` and `description` (a placeholder when the forge has 
 - Add one `verified` entry signed `claude-code/<model>`, with the model you really are (newest first, at most three), and set `stale_after` to that time plus the `repo` threshold of `schemas/stale-thresholds.json`. Never sign `human:` (engine ADR 0004). `status` follows from the fields (engine ADR 0003).
 - Never touch the collected fields: `resource`, `forge`, `forge_id`, `default_branch`, `last_activity`, `archived`, `generated`.
 
-The plugin's agent `repo-to-atlas` (subagent type `atlas:repo-to-atlas`) does this step. Give it the clone, the atlas root, the one entity ID, and the "never read" list of step 0, and tell it not to commit and not to rebuild the index. Its own rules win where they differ from this list: it wraps the sections it writes in `repo-to-atlas` comment markers, and it may keep a deduced field (`kind`, `description`) in `unconfirmed` for a person to confirm. Review its output against the list above, fill the fields it leaves to you (`lifecycle`, `part_of`, `tags`, `prod_ref`), then go on.
+The plugin's agent `repo-to-atlas` (subagent type `atlas:repo-to-atlas`) does this step. Give it the clone, the atlas root, the one entity ID, and the "never read" list of step 0, and tell it not to commit, not to write `atlas/log.md` (step 5 does) and not to rebuild the index. Its own rules win where they differ from this list: it wraps the sections it writes in `repo-to-atlas` comment markers, and it may keep a deduced field (`kind`, `description`) in `unconfirmed` for a person to confirm. Review its output against the list above, fill the fields it leaves to you (`lifecycle`, `part_of`, `tags`, `prod_ref`), then go on.
 
 ## 3. Mark the replaced repositories
 
@@ -92,7 +92,7 @@ atlas index && atlas validate && atlas scan && atlas index --check
 ```
 
 - All checks must pass. Fix the cause, not the check.
-- `atlas/log.md`: the collector wrote its own entry in step 1. Add none for the hand-written commit: `log-format.md` defines only the kinds `Collection` and `Migration`. Say so in the request description.
+- `atlas/log.md`: the collector wrote its own entry in step 1. Add one `Edit` entry for all the hand-written changes of steps 2 to 4, as `log-format.md` defines it, with the actor `claude-code/<model>`, before you run the checks.
 
 Then, one confirmation each, in this order:
 

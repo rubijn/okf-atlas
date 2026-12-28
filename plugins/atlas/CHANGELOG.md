@@ -3,6 +3,15 @@
 Versions follow semver and must match the `atlas` entry in `.claude-plugin/marketplace.json` at
 the repository root.
 
+## 0.3.1
+
+- Agent `repo-to-atlas` and skill `repo-onboard`: the engine is found with `atlas engine-path`,
+  so an engine installed with `uv tool` or `pipx` works (needs engine 0.3.2).
+- Both write one `Edit` entry in `atlas/log.md` for the hand-written changes (engine ADR 0002,
+  amendment of 2026-12-28).
+- Agent `repo-to-atlas`: says why `generated` is left as it is (engine ADR 0004, amendment of
+  2026-12-28).
+
 ## 0.3.0
 
 - Skill `lookup`: relations across atlases and through link layers, both ways, with their
