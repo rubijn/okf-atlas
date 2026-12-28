@@ -9,12 +9,13 @@
     atlas [--root DIR] stale [...]          the stale-entity issues (--dry-run to look only)
     atlas [--root DIR] next-version [...]   the next export version
     atlas [--root DIR] collect gitlab|github|aws|ovh [...]   a collector (an admin's workstation only)
+    atlas engine-path                       the folder of the installed engine (schemas/, collect/)
     atlas home install|update|status|lookup|uninstall [...]  the atlas home of this machine (ADR 0012)
 
 The atlas is the folder that holds `atlas.json`: `--root`, else `$OKF_ATLAS_ROOT`,
-else the working directory or one of its parents. `atlas home` needs no atlas: it works
-on the home ($OKF_ATLAS_HOME, else ~/.config/okf-atlas). Each sub-command runs from the
-atlas root and keeps its own options (`atlas <command> --help`).
+else the working directory or one of its parents. `atlas engine-path` and `atlas home` need
+no atlas; `atlas home` works on the home ($OKF_ATLAS_HOME, else ~/.config/okf-atlas). Each
+other sub-command runs from the atlas root and keeps its own options (`atlas <command> --help`).
 """
 from __future__ import annotations
 
@@ -60,6 +61,12 @@ def main(argv: list | None = None) -> int:
     if not argv or argv[0] in ("-h", "--help"):
         return usage(0 if argv else 2)
     command, rest = argv[0], argv[1:]
+    if command == "engine-path":      # `import okf_atlas` fails outside a uv or pipx environment
+        if rest:
+            print("atlas engine-path: takes no argument", file=sys.stderr)
+            return 2
+        print(Path(__file__).resolve().parent)
+        return 0
     if command == "home":
         if root is not None:          # the clone whose local-repos.json `install` may move
             os.environ[atlas_root.ENV] = str(root.resolve())

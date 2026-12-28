@@ -33,7 +33,7 @@ from typing import NamedTuple
 
 __all__ = ["FIELDS", "KINDS", "Run", "check", "parse"]
 
-KINDS = ("Collection", "Migration")
+KINDS = ("Collection", "Migration", "Edit")
 # Field order of the log-format.md table; `collector` and `source` share a slot.
 FIELDS = ("actor", "collector", "source", "scope", "created", "updated", "decommissioned",
           "by_type", "note")
@@ -194,6 +194,12 @@ def _check_run(run: dict, add, actor_re, types: set, roles: set, collectors, sou
             add((no, "a Migration run needs a 'source' field"))
         if "collector" in fields:
             add((fields["collector"][0], "'collector' is not used by a Migration run"))
+    elif kind == "Edit":
+        for name in ("collector", "source"):
+            if name in fields:
+                add((fields[name][0], f"{name!r} is not used by an Edit"))
+        if fields.get("actor", (0, ""))[1].startswith("process:"):
+            add((fields["actor"][0], "the actor of an Edit is human:<role> or <agent>/<model>"))
 
     for name, (line, value) in fields.items():
         if not value.strip():

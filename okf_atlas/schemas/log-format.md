@@ -1,6 +1,6 @@
 # Log entry format (`atlas/log.md`)
 
-Defines what a collector run or a migration run appends to `atlas/log.md` (ADR 0002 §7, ADR 0007 §7, ADR 0009 §4). The file is valid OKF v0.2 §9 content: date headings in `YYYY-MM-DD` form, newest first, entries under them. This definition lives in `schemas/` so that it is not read as an OKF concept.
+Defines what a collector run, a migration run or a hand-written change appends to `atlas/log.md` (ADR 0002 §7, ADR 0007 §7, ADR 0009 §4). The file is valid OKF v0.2 §9 content: date headings in `YYYY-MM-DD` form, newest first, entries under them. This definition lives in `schemas/` so that it is not read as an OKF concept.
 
 ## Layout
 
@@ -14,7 +14,7 @@ Defines what a collector run or a migration run appends to `atlas/log.md` (ADR 0
 ```
 
 - One `## YYYY-MM-DD` heading per day, newest day first, no empty days. The date is the day of the run.
-- One top-level bullet per run, `* **<Kind>**: <summary>`, then indented sub-bullets `  * <key>: <value>`, one field per line, in the order of the table below.
+- One top-level bullet per run (an `Edit` counts as one run), `* **<Kind>**: <summary>`, then indented sub-bullets `  * <key>: <value>`, one field per line, in the order of the table below.
 - Several runs on the same day share one heading. Each run is its own bullet, the most recent run first (the order of the file is the order of the runs, newest on top).
 - Log entries are append-only history. Never rewrite an old entry; correct it with a new one.
 - No secrets, personal names, account numbers, IP addresses or local paths.
@@ -23,11 +23,11 @@ Defines what a collector run or a migration run appends to `atlas/log.md` (ADR 0
 
 | Field | Required | Values |
 |---|---|---|
-| `**Kind**` (bold word) | yes | `Collection` or `Migration` |
+| `**Kind**` (bold word) | yes | `Collection`, `Migration` or `Edit` |
 | summary (after the colon) | yes | One line of plain text. |
 | `actor` | yes | Who produced the change, spec §7 notation (see below). |
-| `collector` | Collection: yes | `gitlab`, `aws` or `ovh` (a folder of `collect/`, ADR 0007). Not used by Migration. |
-| `source` | Migration: yes | What was migrated: one of `migration_sources` in `atlas.json`, for example `example-inventory` or `contract-2` (the move of `repo` entities to the forge key of export format 2.0). Not used by Collection. |
+| `collector` | Collection: yes | `gitlab`, `github`, `aws` or `ovh` (a folder of `collect/`, ADR 0007), among the `collectors` of `atlas.json`. Used by Collection only. |
+| `source` | Migration: yes | What was migrated: one of `migration_sources` in `atlas.json`, for example `example-inventory` or `contract-2` (the move of `repo` entities to the forge key of export format 2.0). Used by Migration only. |
 | `scope` | yes | `all`, or a comma-separated list of entity types (`repo`) or ID prefixes ending in `/` (`repo/example-group/`). |
 | `created` | yes | Integer >= 0: entity files added. |
 | `updated` | yes | Integer >= 0: existing entity files modified. |
@@ -35,7 +35,7 @@ Defines what a collector run or a migration run appends to `atlas/log.md` (ADR 0
 | `by_type` | no | Comma-separated `<type> <created>/<updated>/<decommissioned>`, for example `repo 3/120/0, service 0/4/0`. Types with all-zero counts may be omitted. |
 | `note` | no | Free text, one line: anomalies, resources reported as not found, open questions. |
 
-A run that changes nothing is still logged, with all counts at 0.
+A collector or migration run that changes nothing is still logged, with all counts at 0. An `Edit` that changes no entity is not logged.
 
 ## Actor notation
 
@@ -48,16 +48,18 @@ Spec §7, as fixed by ADR 0004 and its 2026-11-13 amendment (roles only, no pers
 
 For a collector run `actor` is the script. The admin who runs it and opens the merge request is not named; the merge request records them.
 
-## Collection versus Migration
+## Collection, Migration or Edit
 
-| | Collection | Migration |
-|---|---|---|
-| Kind | `Collection` | `Migration` |
-| Origin | Live source, read-only (ADR 0007) | Existing content in another repo or vault  |
-| Identifies the origin with | `collector` | `source` |
-| Typical actor | `process:collect-<collector>` | `process:migrate-<source>`, `human:<role>` or an agent |
-| Repeated | Yes, normal path | Once per source (a source may span several runs) |
-| `decommissioned` | Resources gone from the source | Normally 0 |
+| | Collection | Migration | Edit |
+|---|---|---|---|
+| Kind | `Collection` | `Migration` | `Edit` |
+| Origin | Live source, read-only (ADR 0007) | Existing content in another repo or vault | A person or an agent editing entities by hand |
+| Identifies the origin with | `collector` | `source` | neither: the `sources` of each entity |
+| Typical actor | `process:collect-<collector>` | `process:migrate-<source>`, `human:<role>` or an agent | `human:<role>` or an agent, never a `process:` actor |
+| Repeated | Yes, normal path | Once per source (a source may span several runs) | One entry per merge or pull request, whatever the number of entities |
+| `decommissioned` | Resources gone from the source | Normally 0 | Entities an admin retired in this change |
+
+A request that holds a collection and hand-written changes has one entry of each kind. The `actor` of an `Edit` is who wrote the change; it is not a verification (ADR 0004).
 
 ## Parsing
 
@@ -68,6 +70,14 @@ Line by line with the standard library: `^## (\d{4}-\d{2}-\d{2})$` opens a day, 
 Illustrative counts, not real runs.
 
 ```markdown
+## 2026-12-02
+* **Edit**: Filled the layout and build notes of two repositories.
+  * actor: claude-code/example-model
+  * scope: repo/example-group/
+  * created: 0
+  * updated: 2
+  * decommissioned: 0
+
 ## 2026-12-01
 * **Collection**: Refreshed GitLab repositories for the example-group group.
   * actor: process:collect-gitlab

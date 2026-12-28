@@ -1248,6 +1248,22 @@ class LogFormatTests(unittest.TestCase):
                 problems = self.check(self.GOOD.replace(old, new, 1))
                 self.assertTrue(problems, name)
 
+    def test_edit(self):
+        good = ("## 2026-12-02\n* **Edit**: Filled two repositories.\n"
+                "  * actor: claude-code/example-model\n  * scope: repo\n"
+                "  * created: 0\n  * updated: 2\n  * decommissioned: 0\n")
+        self.assertEqual(self.check(good), [])
+        self.assertEqual(self.check(good.replace("claude-code/example-model",
+                                                 "human:atlas-admin")), [])
+        for name, (old, new) in {
+            "process actor": ("claude-code/example-model", "process:collect-gitlab"),
+            "collector": ("  * scope", "  * collector: gitlab\n  * scope"),
+            "source": ("  * scope", "  * source: example-inventory\n  * scope"),
+            "missing actor": ("  * actor: claude-code/example-model\n", ""),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(len(self.check(good.replace(old, new, 1))), 1)
+
     def test_messages_do_not_repeat_values(self):
         problems = self.check(self.GOOD.replace("actor: process:collect-gitlab",
                                                 "actor: secret-value-xyz"))

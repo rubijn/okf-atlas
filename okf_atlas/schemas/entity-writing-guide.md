@@ -10,7 +10,7 @@ How to write or edit one entity file under `atlas/`, by hand or from a collector
 ## 1. The file
 
 - One entity per file, at `atlas/<type>/<slug>.md`. The ID is the path without `.md` (ADR 0002 §4, spec §2).
-- Slugs: lowercase letters, digits and hyphens; `repo/` mirrors the GitLab namespace (each segment lowercased, `_` and `.` turned into `-`); a moved entity keeps its old ID in `aliases`; a removed one keeps its file with `lifecycle: decommissioned`; IDs are never reused. Full rules: ADR 0002 §4–5 and [`AGENTS.md`, Entity IDs, slugs and aliases](../AGENTS.md#entity-ids-slugs-and-aliases-adr-0002). Not repeated here.
+- Slugs: lowercase letters, digits and hyphens; `repo/` mirrors the forge namespace (each segment lowercased, `_` and `.` turned into `-`); a moved entity keeps its old ID in `aliases`; a removed one keeps its file with `lifecycle: decommissioned`; IDs are never reused. Full rules: ADR 0002 §4–5 and [`AGENTS.md`, Entity IDs, slugs and aliases](../AGENTS.md#entity-ids-slugs-and-aliases-adr-0002). Not repeated here.
 - Deployment slugs: `deployment/<service-or-tool>-<environment>[-<qualifier>]`. Add a qualifier only when the environment does not tell the deployments of one service or tool apart; it is the first of these that does, in this order: the region (`fleet-api-prod-eu-central-1`), the site, a short suffix of the account name (`fleet-api-prod-site-b`), the namespace (`fleet-api-dev2`) (ADR 0002, amendment of 2026-11-14). The qualifier is chosen by the writer, never derived from a host name.
 - Never name an entity file `index.md` or `log.md` (spec §3.1). Never edit a generated `index.md` (ADR 0009 §1).
 - English only (ADR 0002 §2). UTF-8, a YAML frontmatter between two `---` lines, then the body (spec §4).
@@ -85,7 +85,7 @@ Actors in `verified[].by` and `generated.by` (ADR 0004, amendment of 2026-11-13;
 | actor | when |
 |---|---|
 | `human:<role>` | a person checked the facts against the live system or a primary source. A role from the closed list (`atlas-admin`, `on-call`, `tool-owner`; later in `schemas/vocab/`), never a name or e-mail. |
-| `process:collect-<collector>` | a collector run: `process:collect-gitlab`, `process:collect-aws`, `process:collect-ovh` (ADR 0007 §2). |
+| `process:collect-<collector>` | a collector run: `process:collect-gitlab`, `process:collect-github`, `process:collect-aws`, `process:collect-ovh` (ADR 0007 §2). |
 | `process:migrate-<source>` | a migration script, named after what it migrates (`example-inventory`); the names are the `migration_sources` of `atlas.json`. |
 | `<agent>/<model>` | an AI agent that checked the facts against the cited sources, for example `claude-code/<model>`. |
 
@@ -98,19 +98,20 @@ Prefixes for `sources[].resource` (ADR 0004 §3):
 | prefix | form |
 |---|---|
 | `aws:` | `aws:<account-name>/<region>[:<api-call>]`. Collectors always write the call. No region: use `eu-west-3`. Never a 12-digit ID, never a personal profile name. |
-| `gl:` | `gl:<project-path>[:<file>]` |
+| `gl:` | `gl:<project-path>[:<file>]`, the exact GitLab path |
+| `gh:` | `gh:<owner>/<repo>[:<file>]`, the exact GitHub `full_name` (ADR 0004, amendment of 2026-12-08) |
 | `ovh:` | `ovh:<api-call>` |
 | `user:` | `user:<YYYY-MM-DD>`, a fact stated by an admin |
 | `doc:` | `doc:<url-or-title>`, vendor or internal documentation |
 
 - Give a source an `id` (short, lowercase, hyphens) when the body cites it (spec §5.1). `title` is optional.
 - `stale_after` = newest `verified[].at` + the type's threshold (ADR 0004 §4, ADR 0008 §1, file `schemas/stale-thresholds.json`: 90 days for `deployment`, `alert`; 180 for `repo`, `service`, `cloud-account`, `hosting-site`; 365 for `tool`, `product`). Not later than that.
-- `generated` is set by whatever wrote or substantially rewrote the file: a collector, a migration script or an agent. A person editing by hand does not set or change it.
+- `generated` is set by whatever wrote or substantially rewrote the file: a collector, a migration script or an agent. A person editing by hand does not set or change it. Neither does an agent that completes the hand-written fields and the body of an entity a collector created: it signs in `verified` (ADR 0004, amendment of 2026-12-28).
 
 ### 2.6 Hand-written versus collector-owned fields (ADR 0007 §4)
 
 - A collector rewrites the fields it collects, appends to `verified`, and sets `stale_after` and `generated`. It never touches hand-written fields or the body.
-- Collected fields are declared per type next to each collector (ADR 0007 §4): `collect/gitlab/fields.json`, `collect/aws/fields.json`, `collect/ovh/fields.json`. `collected` fields are rewritten at every run; `initial` fields are seeded when the collector creates the entity and are hand-written afterwards.
+- Collected fields are declared per type next to each collector (ADR 0007 §4): `collect/gitlab/fields.json`, `collect/github/fields.json`, `collect/aws/fields.json`, `collect/ovh/fields.json`. `collected` fields are rewritten at every run; `initial` fields are seeded when the collector creates the entity and are hand-written afterwards.
 - Do not hand-fix a collected field on an entity carrying `generated` from a collector: the next run overwrites it. Fix the source or the collector, or record the problem under `# Open questions`.
 - Everything else, and the whole body, is hand-written. Contributors without admin access edit only these, by merge request (AGENTS.md invariant 6).
 
@@ -290,7 +291,7 @@ stale_after: <newest verified at + type threshold>
 
 ## 6. After writing (ADR 0009 §4)
 
-Follow the write loop: the entity, then the entities it links to, then an `atlas/log.md` entry in the format of [`log-format.md`](log-format.md), then the index rebuild: `atlas index` (`ci/build_index.py`), whose output is committed with the change ([`index/README.md`](../index/README.md)). Run `atlas validate` (`ci/validate.py`) and `atlas index --check`.
+Follow the write loop: the entity, then the entities it links to, then an `atlas/log.md` entry in the format of [`log-format.md`](log-format.md) (kind `Edit` for a hand-written change, one entry per merge or pull request), then the index rebuild: `atlas index` (`ci/build_index.py`), whose output is committed with the change ([`index/README.md`](../index/README.md)). Run `atlas validate` (`ci/validate.py`) and `atlas index --check`.
 
 ## 7. Pre-merge checklist
 

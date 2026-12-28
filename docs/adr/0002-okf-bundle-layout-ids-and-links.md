@@ -66,3 +66,9 @@ The slug of a deployment is `deployment/<service-or-tool>-<environment>[-<qualif
 ### 2026-12-08 — Natural key of a repository: `forge` + `forge_id` (ADR 0011)
 
 The collector matches a `repo` entity on (`forge`, `forge_id`): `forge` is a key of the `forges` table of `atlas.json` (ADR 0001, decision 7), `forge_id` the numeric project ID on that forge. The slug rule of rule 4 and of the amendment of 2026-11-13 applies to the namespace of every forge. It holds for the export format 2.0, the only one the engine writes.
+
+### 2026-12-28 — Hand-written changes in the log
+
+Rule 7 logs collection and migration runs only, while ADR 0009 §4 and the writing guide ask everyone who writes an entity to append to `atlas/log.md`. A hand-written change had no kind to use.
+
+`atlas/log.md` gains a third kind, `Edit`: a change made by hand by a person or an AI agent. One entry per merge or pull request, with the actor `human:<role>` or `<agent>/<model>`, and neither `collector` nor `source`. The format is in `schemas/log-format.md`; `atlas validate` checks it. An engine older than 0.3.2 refuses the kind.

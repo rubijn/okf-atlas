@@ -30,14 +30,16 @@ From `atlas.json` read `forges` (key, `type`, `host` of each forge) and `name`. 
 Before anything else:
 
 1. The atlas's own agent instructions (`AGENTS.md` or `CLAUDE.md` at the atlas root), if present: they hold its local rules.
-2. The engine's writing guide and schema. Find the engine schemas with:
+2. The engine's writing guide and schema. Find the folder of the installed engine with:
 
    ```bash
-   python3 -c "import okf_atlas, pathlib; print(pathlib.Path(okf_atlas.__file__).parent / 'schemas')"
+   atlas engine-path    # `atlas` not on PATH: python3 -m okf_atlas engine-path
    ```
 
-   Read `entity-writing-guide.md`, `repo.schema.json` and `log-format.md` there, then the atlas's `schemas/overlay.json` (its extra enum values, engine ADR 0001 decision 8) and `schemas/vocab/`.
-3. The fields each forge collector owns: `collect/gitlab/fields.json` and `collect/github/fields.json` in the same engine package (next to `schemas/`).
+   Never import `okf_atlas` from the system Python: the engine may live in its own environment (`uv tool`, `pipx`). If both forms fail, stop and report that the engine is missing or older than 0.3.2.
+
+   Read `entity-writing-guide.md`, `repo.schema.json` and `log-format.md` in its `schemas/` folder, then the atlas's `schemas/overlay.json` (its extra enum values, engine ADR 0001 decision 8) and `schemas/vocab/`.
+3. The fields each forge collector owns: `collect/gitlab/fields.json` and `collect/github/fields.json` in the same engine folder (next to `schemas/`).
 
 **Those files win over this one.** Where they disagree with a rule below, follow them and say so in your report.
 
@@ -45,7 +47,7 @@ Before anything else:
 
 1. **Source repositories are strictly read-only.** No `git fetch`, `pull`, checkout, install, build or edit, and no file written into them. Read-only Git commands are fine (`git remote`, `git log`, `git ls-files`, `git rev-parse`, `git diff --stat`). Never read `.env`, `*.pem`, `*.tfvars`, key files, a Terraform state or plan.
 2. **Never create, move, rename or delete an entity.** `repo` entities come from a forge collector (engine ADR 0007). A repository with no entity is reported, nothing else.
-3. **Write hand-written content only.** Never touch a field listed as `collected` or `initial` for `repo` in the collectors' `fields.json` (`resource`, `forge`, `forge_id`, `default_branch`, `last_activity`, `archived`, and the seeded `title`, `lifecycle`, `owner`), except `kind` and `description` as step 3 allows. Never touch `aliases`, `part_of`, `generated`, `stale_after`.
+3. **Write hand-written content only.** Never touch a field listed as `collected` or `initial` for `repo` in the collectors' `fields.json` (`resource`, `forge`, `forge_id`, `default_branch`, `last_activity`, `archived`, and the seeded `title`, `lifecycle`, `owner`), except `kind` and `description` as step 3 allows. Never touch `aliases`, `part_of`, `stale_after`, nor `generated`: it keeps naming the collector (engine ADR 0004, amendment of 2026-12-28).
 4. **Never fabricate.** Every value comes from a file you read or a command you ran. What you cannot determine stays as it is, listed in `unconfirmed` (engine ADR 0004).
 5. **Preserve human edits.** Change only the blocks you manage (step 4) and the fields of step 3.
 6. **No secret, ever** (engine ADR 0005). No password, token, key, share key in a URL, or remote with credentials. Never open a HashiCorp Vault link, and never write a Vault link, URL or host name. *Where* a secret is kept is worth recording: its name goes in `secret_refs` (a Vault path written as a name, `<mount>/<team>/<app>`, a CI variable name, a Kubernetes or Secrets Manager secret name). The name only.
@@ -147,7 +149,7 @@ Never read, print or copy the content of a key file. Tell encrypted from plain t
 
 From the atlas root, once every entity is written:
 
-1. `atlas/log.md`: `log-format.md` defines the kinds `Collection` and `Migration` only. Add no entry for hand-written changes, and say so in the report. If the atlas's `log-format.md` defines a kind for them, follow it.
+1. `atlas/log.md`: add one `Edit` entry for the whole run, as `log-format.md` defines it, with your actor `claude-code/<model>` and the number of entities you changed in `updated`. No entity changed, or the caller writes the entry itself: add none.
 2. Run `atlas index`, then `atlas validate`, `atlas scan` and `atlas index --check` (add `--root <atlas>` when you are not inside the atlas).
 3. If a check fails on something you wrote, fix it or revert that entity. Never weaken a check.
 
