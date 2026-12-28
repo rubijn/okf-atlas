@@ -94,3 +94,9 @@ Raised while mapping the source prefixes of an older inventory to the prefixes o
 ### 2026-12-08 — Source prefix `gh:`
 
 Rule 3 gains the prefix `gh:<owner>/<repo>[:<file>]`: a read of the GitHub API, the exact `full_name` of the repository, as `gl:` is the exact GitLab path. The GitHub collector writes it (ADR 0007, amendment of 2026-12-08); `common.schema.json` accepts it.
+
+### 2026-12-28 — `generated` when an agent completes an entity
+
+Item 3 of "Actors" says that an agent that substantially rewrites a file sets `generated`. It did not say whether filling the hand-written part of a collected entity is such a rewrite.
+
+It is not. An agent that completes the hand-written fields and the body of an entity a collector created leaves `generated` as it is: the field keeps naming the collector, which tells a reader that the collected fields are overwritten at the next run (ADR 0007 §4). The agent's work shows in `verified`, under its own actor. An agent that writes a new file, or rewrites one that no collector owns, still sets `generated`.
