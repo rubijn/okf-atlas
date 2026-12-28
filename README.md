@@ -27,6 +27,7 @@ atlas scan                     # secrets, vault links, local paths, personal e-m
 atlas exports --version 2026.12.01.1 --out exports
 atlas stale --dry-run          # the stale entities, by type
 atlas collect gitlab --dry-run # a collector (an admin's workstation, never CI); also github, aws, ovh
+atlas engine-path              # the folder of the installed engine (schemas/, collect/), however it was installed
 ```
 
 The atlas is the folder that holds `atlas.json`: `--root DIR`, else `$OKF_ATLAS_ROOT`, else the working directory or one of its parents.
