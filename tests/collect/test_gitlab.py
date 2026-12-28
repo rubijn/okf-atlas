@@ -552,6 +552,25 @@ class ApiTests(unittest.TestCase):
             self.assertTrue(api._ALLOWED.match(ep))
         self.assertFalse(api._ALLOWED.match("users/example-user/keys?page=1"))
 
+    def test_fetch_of_one_group_lists_the_host_users_only_without_a_configured_scope(self):
+        group = "groups/example-group/projects"
+        for groups, users, expected in (((), (), [group, group, "users"]),
+                                        (("example-group",), (), [group, group]),
+                                        ((), ("example-user",), [group, group])):
+            with self.subTest(groups=groups, users=users):
+                calls = []
+
+                def fake_get_all(endpoint, params):
+                    calls.append(endpoint)
+                    return [{"id": 1}]
+
+                gl = api.GitLab(HOST)
+                with mock.patch.object(gl, "get_all", fake_get_all):
+                    d = api.fetch(gl, "example-group", groups, users)
+                self.assertEqual(calls, expected)
+                self.assertEqual([p["id"] for p in d["projects"]], [1])
+                self.assertEqual(d["users"], [{"id": 1}] if "users" in expected else None)
+
     def test_failure_is_raised_without_body(self):
         def fake_run(cmd, **kw):
             return mock.Mock(returncode=1, stdout="{\"secret\": 1}", stderr="HTTP 401 Unauthorized\nmore")

@@ -113,9 +113,11 @@ def fetch(api: GitLab, group: str = None, groups=(), users=()) -> dict:
 
     With `groups` or `users` (the forge entry of atlas.json), only their
     projects are read: each group with its subgroups, and the projects in each
-    user's own namespace. The users of the host are then not listed: on a
-    shared host they are other people, not members of the organisation."""
-    if group is None and (groups or users):
+    user's own namespace; `group` narrows the run to that group. The users of
+    the host are then never listed, with or without `group`: on a shared host
+    they are other people, not members of the organisation, and too many to read."""
+    shared_host = bool(groups or users)
+    if group is None and shared_host:
         projects, archived_ids, seen = [], set(), set()
         places = [(project_endpoint(g), {"simple": "true", "include_subgroups": "true",
                                          "with_shared": "false"}) for g in groups]
@@ -133,8 +135,10 @@ def fetch(api: GitLab, group: str = None, groups=(), users=()) -> dict:
         params.update(include_subgroups="true", with_shared="false")
     projects = api.get_all(ep, params)
     archived = api.get_all(ep, dict(params, archived="true"))
-    try:
-        users = api.get_all("users", {"exclude_internal": "true"})
-    except GitLabError:
-        users = None
-    return {"projects": projects, "archived_ids": {p["id"] for p in archived}, "users": users}
+    host_users = None
+    if not shared_host:
+        try:
+            host_users = api.get_all("users", {"exclude_internal": "true"})
+        except GitLabError:
+            pass
+    return {"projects": projects, "archived_ids": {p["id"] for p in archived}, "users": host_users}
